@@ -65,13 +65,14 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const mount=document.getElementById('game');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x8aa99a);scene.fog=new THREE.FogExp2(0x8aa99a,0.0068);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aab94);scene.fog=new THREE.FogExp2(0x9aab94,0.0053);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,650);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.domElement.className='webgl';renderer.domElement.setAttribute('aria-label','עולם משחק תלת־ממדי');mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc9e7dc,0x293c2c,1.75));
-const sun=new THREE.DirectionalLight(0xffe8c0,2.45);sun.position.set(-55,85,42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-115;sun.shadow.camera.right=115;sun.shadow.camera.top=115;sun.shadow.camera.bottom=-115;sun.shadow.bias=-.00015;scene.add(sun);
-const forestGlow=new THREE.PointLight(0x76dcb4,35,85);forestGlow.position.set(5,12,-14);scene.add(forestGlow);
+const sun=new THREE.DirectionalLight(0xffe8c0,2.45);sun.position.set(-55,85,-42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-115;sun.shadow.camera.right=115;sun.shadow.camera.top=115;sun.shadow.camera.bottom=-115;sun.shadow.bias=-.00015;scene.add(sun);
+const forestGlow=new THREE.PointLight(0x76dcb4,42,105);forestGlow.position.set(5,12,-14);scene.add(forestGlow);
+const amberRim=new THREE.DirectionalLight(0xffc78b,.85);amberRim.position.set(35,28,-75);scene.add(amberRim);
 const lakeGlow=new THREE.PointLight(0x5cbec2,26,72);lakeGlow.position.set(28,5,-15);scene.add(lakeGlow);
 const material=(color,roughness=.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 function groundHeight(x,z){const hills=Math.sin(x*.045+z*.021)*1.8+Math.cos(z*.052)*1.4+Math.sin((x-z)*.032)*1.8;const center=Math.max(0,1-Math.hypot(x,z-8)/38);return hills*(1-center*.9)}
@@ -91,9 +92,11 @@ function seeded(n){const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floo
 const loader=new GLTFLoader();
 const assetURLs={
  pine:'https://mint.gg/free-3d-models/download/pine-tree.glb',
- oak:'https://mint.gg/free-3d-models/download/oak-tree.glb',
- castle:'https://mint.gg/free-3d-models/download/dark-fantasy-castle.glb',
- dragon:'https://mint.gg/free-3d-models/download/black-dragon.glb',
+ oak:'https://mint.gg/free-3d-models/download/old-oak-tree.glb',
+ redwood:'https://mint.gg/free-3d-models/download/giant-redwood-tree.glb',
+ magicTree:'https://mint.gg/free-3d-models/download/fantasy-magic-tree.glb',
+ castle:'https://mint.gg/free-3d-models/download/neuschwanstein-castle.glb',
+ dragon:'https://mint.gg/free-3d-models/download/flying-dragon.glb',
  mage:'https://mint.gg/free-3d-models/download/elf-mage-character.glb'
 };
 const assets={};
@@ -101,15 +104,43 @@ const loadAsset=(key,url)=>new Promise((resolve,reject)=>{loader.load(url,g=>{as
 const loadResults=await Promise.allSettled(Object.entries(assetURLs).map(([k,u])=>loadAsset(k,u)));
 const loadedCount=loadResults.filter(r=>r.status==='fulfilled').length;
 const failedKeys=Object.entries(assetURLs).filter(([k])=>!assets[k]).map(([k])=>k);
-document.getElementById('loadingTag').textContent=loadedCount===5?'המודלים נטענו — העולם מוכן':('נטענו '+loadedCount+' מתוך 5 מודלים');
+const modelTotal=Object.keys(assetURLs).length;
+document.getElementById('loadingTag').textContent=loadedCount===modelTotal?'המודלים נטענו — העולם מוכן':('נטענו '+loadedCount+' מתוך '+modelTotal+' מודלים');
 document.getElementById('begin').disabled=false;document.getElementById('begin').textContent='כניסה לעולם הקסום ✨';
-if(loadedCount<5)document.getElementById('assetNote').textContent='חלק מהמודלים לא נטענו. בדקו את החיבור לאינטרנט ורעננו את העמוד.';
+if(loadedCount<modelTotal)document.getElementById('assetNote').textContent='חלק מהמודלים לא נטענו. בדקו את החיבור לאינטרנט ורעננו את העמוד.';
 const windTrees=[];
 function addTree(source,x,z,scale,rotation=0){if(!source)return;const root=new THREE.Group(),model=source.clone(true);model.scale.setScalar(scale);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});root.add(model);root.position.set(x,groundHeight(x,z),z);root.rotation.y=rotation;scene.add(root);windTrees.push({root,phase:seeded(x*13+z*7)*6.28})}
-for(let i=0;i<82;i++){const x=(seeded(i+1)-.5)*190,z=seeded(i+100)*178-88;const pathX=Math.sin((38-z)*.067)*10+Math.sin((38-z)*.018)*5;if(Math.abs(x-pathX)<7.5)continue;if((x-28)**2+(z+15)**2<650)continue;if(x<-34&&z<-48)continue;const source=(i%4===0&&assets.oak)?assets.oak:assets.pine;if(!source)continue;const scale=source===assets.oak?4.2+seeded(i+350)*2.1:5.2+seeded(i+350)*3.2;addTree(source,x,z,scale,seeded(i+600)*Math.PI*2)}
-for(let i=0;i<20;i++){const x=(seeded(i+900)-.5)*110,z=(seeded(i+1200)-.5)*92;if((x-28)**2+(z+15)**2<600)continue;const source=i%2===0?assets.oak:assets.pine;if(source)addTree(source,x,z,3.1+seeded(i+1300)*1.8,seeded(i+1400)*Math.PI*2)}
-const castleGroup=new THREE.Group();if(assets.castle){const castle=assets.castle.clone(true);castle.scale.setScalar(13.5);castle.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});castleGroup.add(castle)}castleGroup.position.set(-48,groundHeight(-48,-66)+.2,-66);castleGroup.rotation.y=-.28;scene.add(castleGroup);
-const dragonRoot=new THREE.Group();if(assets.dragon){const d=assets.dragon.clone(true);d.scale.setScalar(6.2);d.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});dragonRoot.add(d)}dragonRoot.position.set(-20,12,-16);scene.add(dragonRoot);
+for(let i=0;i<82;i++){
+ const x=(seeded(i+1)-.5)*190,z=seeded(i+100)*178-88;
+ const pathX=Math.sin((38-z)*.067)*10+Math.sin((38-z)*.018)*5;
+ if(Math.abs(x-pathX)<7.5)continue;
+ if((x-28)**2+(z+15)**2<650)continue;
+ if(x<-34&&z<-48)continue;
+ const roll=seeded(i+240);
+ const source=(roll<.27&&assets.redwood)?assets.redwood:(roll<.58&&assets.oak)?assets.oak:assets.pine;
+ if(!source)continue;
+ const scale=source===assets.redwood?6.2+seeded(i+350)*2.2:source===assets.oak?3.8+seeded(i+350)*1.7:5+seeded(i+350)*2.5;
+ addTree(source,x,z,scale,seeded(i+600)*Math.PI*2);
+}
+for(let i=0;i<20;i++){
+ const x=(seeded(i+900)-.5)*110,z=(seeded(i+1200)-.5)*92;
+ if((x-28)**2+(z+15)**2<600)continue;
+ const source=i%3===0?assets.redwood:i%3===1?assets.oak:assets.pine;
+ if(source){const size=source===assets.redwood?5.5:source===assets.oak?3.7:4.5;addTree(source,x,z,size+seeded(i+1300)*1.5,seeded(i+1400)*Math.PI*2)}
+}
+// A small magical grove around the hidden cave.
+const magicTreeSpots=[[-42,-38],[-21,-37],[-43,-57],[-18,-57],[-49,-47]];
+for(let i=0;i<magicTreeSpots.length;i++){
+ const [x,z]=magicTreeSpots[i];
+ if(assets.magicTree)addTree(assets.magicTree,x,z,3.4+seeded(i+1700)*.8,seeded(i+1800)*Math.PI*2);
+ const groveLight=new THREE.PointLight(0x54e4cf,3.5,17);groveLight.position.set(x,3,z);scene.add(groveLight);
+}
+const castleGroup=new THREE.Group();
+if(assets.castle){const castle=assets.castle.clone(true);castle.scale.setScalar(16);castle.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});castleGroup.add(castle)}
+castleGroup.position.set(56,groundHeight(56,-64)+.2,-64);castleGroup.rotation.y=-.18;scene.add(castleGroup);
+const dragonRoot=new THREE.Group();
+if(assets.dragon){const d=assets.dragon.clone(true);d.scale.setScalar(7.4);d.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});dragonRoot.add(d)}
+dragonRoot.position.set(-14,14,-20);scene.add(dragonRoot);
 const player=new THREE.Group();scene.add(player);player.position.set(0,groundHeight(0,34),34);const avatar=new THREE.Group();player.add(avatar);
 if(assets.mage){const mage=assets.mage.clone(true);mage.scale.setScalar(1.12);mage.rotation.y=Math.PI;mage.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});avatar.add(mage)}else{const robe=new THREE.Mesh(new THREE.ConeGeometry(.52,1.5,12),material(0x315747));robe.position.y=.9;avatar.add(robe);const head=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),material(0xd1b18d));head.position.y=1.85;avatar.add(head)}
 const playerGlow=new THREE.PointLight(0x9cddb3,1.6,5);playerGlow.position.y=1.5;player.add(playerGlow);
@@ -141,7 +172,7 @@ function drawMap(){
  ctx.clearRect(0,0,338,264);ctx.fillStyle='#102d22';ctx.fillRect(0,0,338,264);ctx.fillStyle='#183d2e';ctx.beginPath();ctx.ellipse(169,132,155,116,0,0,Math.PI*2);ctx.fill();
  ctx.strokeStyle='#917f59';ctx.lineWidth=13;ctx.lineCap='round';ctx.beginPath();for(let i=0;i<pathPoints.length;i++){const p=mapPoint(pathPoints[i].x,pathPoints[i].z);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)}ctx.stroke();
  const lp=mapPoint(28,-15);ctx.fillStyle='#2d7c81';ctx.beginPath();ctx.ellipse(lp.x,lp.y,36,26,-.3,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#99ded0';ctx.lineWidth=2;ctx.stroke();
- const cp=mapPoint(-48,-66);ctx.fillStyle='#b9a77a';ctx.font='bold 20px sans-serif';ctx.fillText('⌂',cp.x-7,cp.y+7);
+ const cp=mapPoint(56,-64);ctx.fillStyle='#b9a77a';ctx.font='bold 20px sans-serif';ctx.fillText('⌂',cp.x-7,cp.y+7);
  const sp=mapPoint(-31,-42);ctx.fillStyle='#a8e6da';ctx.font='bold 17px sans-serif';ctx.fillText('✦',sp.x-7,sp.y+6);
  const pp=mapPoint(player.position.x,player.position.z);ctx.fillStyle='#fff4ba';ctx.shadowColor='#fff0a2';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(pp.x,pp.y,7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
  const dp=mapPoint(dragonRoot.position.x,dragonRoot.position.z);ctx.fillStyle='#d8a67c';ctx.beginPath();ctx.arc(dp.x,dp.y,4.5,0,Math.PI*2);ctx.fill();
@@ -152,7 +183,7 @@ function animate(){
  if(moving){const len=Math.hypot(forward,side),f=forward/len,s=side/len,dx=Math.sin(yaw)*f+Math.cos(yaw)*s,dz=-Math.cos(yaw)*f+Math.sin(yaw)*s,speed=keys['shift']?9.3:5.1;player.position.x+=dx*speed*dt;player.position.z+=dz*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-100,100);player.position.z=THREE.MathUtils.clamp(player.position.z,-100,95);avatar.rotation.y=Math.atan2(dx,dz)-Math.PI;walking+=dt*speed;avatar.position.y=Math.abs(Math.sin(walking*2.4))*.045;avatar.rotation.z=Math.sin(walking*1.2)*.018}else{avatar.position.y=Math.sin(t*1.6)*.018;avatar.rotation.z=Math.sin(t*.8)*.008}
  const floor=groundHeight(player.position.x,player.position.z);if((keys[' ']||keys['space'])&&onGround){vy=7.7;onGround=false}vy-=18*dt;player.position.y+=vy*dt;if(player.position.y<=floor){player.position.y=floor;vy=0;onGround=true}if(!moving)player.position.y=THREE.MathUtils.lerp(player.position.y,floor,Math.min(1,dt*8));
  const follow=new THREE.Vector3(player.position.x+Math.sin(yaw)*10,player.position.y+5.6+pitch*5,player.position.z+Math.cos(yaw)*10);camera.position.lerp(follow,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1.15,player.position.z);
- dragonRoot.position.x=-20+Math.sin(t*.21)*8;dragonRoot.position.z=-16+Math.cos(t*.21)*7;dragonRoot.position.y=11+Math.sin(t*1.25)*1.15;dragonRoot.rotation.y=Math.PI*.5+Math.sin(t*.21+.8)*.28;dragonRoot.rotation.z=Math.sin(t*.42)*.07;
+ dragonRoot.position.x=-14+Math.sin(t*.18)*16;dragonRoot.position.z=-20+Math.cos(t*.18)*13;dragonRoot.position.y=14+Math.sin(t*1.05)*1.5;dragonRoot.rotation.y=Math.PI*.5+Math.sin(t*.18+.8)*.24;dragonRoot.rotation.z=Math.sin(t*.36)*.055;
  nitzri.group.position.x=player.position.x+5+Math.sin(t*.65)*.9;nitzri.group.position.z=player.position.z-5+Math.cos(t*.5)*.8;nitzri.group.position.y=groundHeight(nitzri.group.position.x,nitzri.group.position.z)+.8+Math.sin(t*2.3)*.28;nitzri.wings.forEach(({pivot,side})=>pivot.rotation.z=side*(.18+Math.sin(t*7)*.48));
  windTrees.forEach(o=>{o.root.rotation.z=Math.sin(t*.65+o.phase)*.008;o.root.rotation.x=Math.cos(t*.55+o.phase)*.006});
  for(let i=0;i<ripples.length;i++){ripples[i].scale.setScalar(1+((t*.08+i*.2)%1)*.6);ripples[i].material.opacity=.17-((t*.08+i*.2)%1)*.14}
