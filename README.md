@@ -8,25 +8,28 @@ https://gilicohenhoshen-ui.github.io/magikwrld/
 
 ## Features
 
-- A 3D enchanted forest, winding trail, lake, waterfall, cave and distant castle.
-- A changing mini-map and a story objective: find the last spark.
+- A 3D enchanted forest with several tree models, a winding trail and a lake.
+- A fairy-tale castle landmark, hidden cave, waterfall and magical grove.
 - Third-person movement, running, jumping and mouse camera control.
-- A flying dragon companion and Nitzri, the small forest spirit.
-- Cinematic lighting, fog, glowing particles and a more detailed fantasy interface.
+- A flying-pose dragon that glides around the forest and Nitzri, the winged forest spirit.
+- A changing mini-map and a story objective: find the last spark.
+- Cinematic lighting, fog, glowing particles and a redesigned fantasy interface.
 
 ## 3D models and licenses
 
 The scene loads these GLB models at runtime from Mint's public model library:
 
 - [Pine Tree](https://mint.gg/free-3d-models/pine-tree)
-- [Oak Tree](https://mint.gg/free-3d-models/oak-tree)
-- [Dark Fantasy Castle](https://mint.gg/free-3d-models/dark-fantasy-castle)
-- [Black Dragon](https://mint.gg/free-3d-models/black-dragon)
+- [Old Oak Tree](https://mint.gg/free-3d-models/old-oak-tree)
+- [Giant Redwood Tree](https://mint.gg/free-3d-models/giant-redwood-tree)
+- [Fantasy Magic Tree](https://mint.gg/free-3d-models/fantasy-magic-tree)
+- [Neuschwanstein Castle](https://mint.gg/free-3d-models/neuschwanstein-castle)
+- [Flying Dragon](https://mint.gg/free-3d-models/flying-dragon)
 - [Elf Mage Character](https://mint.gg/free-3d-models/elf-mage-character)
 
-The model pages identify these assets as **CC0 1.0 Universal**. Attribution is not required. The game loads the model files from the model host, so an internet connection is needed while playing. If a model host is unavailable or blocks the request, that model may not appear.
+The model pages identify these assets as CC0 1.0 Universal. The game loads the GLB files from the model host, so an internet connection is needed while playing.
 
-Some of these supplied models are static meshes. The dragon receives scene-level flight motion, the player receives movement and jump motion, and Nitzri has animated wings; these are not full skeletal animation clips for every model.
+Some models are static meshes. The dragon glides along a flight path but does not have independently rigged wing-flap animation; Nitzri's wings and the player movement are animated in the scene.
 
 ## Run locally
 
@@ -47,4 +50,4 @@ Then visit `http://localhost:8000`.
 
 ## Publishing
 
-GitHub Pages is configured to publish the `main` branch from the repository root.
+GitHub Pages publishes the `main` branch from the repository root.
