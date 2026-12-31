@@ -75,6 +75,9 @@ header{position:fixed;z-index:5;top:22px;left:26px;right:26px;display:flex;justi
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
 const mount=document.getElementById('game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aab94);scene.fog=new THREE.FogExp2(0x9aab94,0.0053);
@@ -94,6 +97,12 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(500,32,20),skyMaterial);sky.re
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,650);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.domElement.className='webgl';renderer.domElement.setAttribute('aria-label','עולם משחק תלת־ממדי');mount.appendChild(renderer.domElement);
+
+// Subtle bloom makes the magical particles, crystals and final spark glow softly.
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const bloomPass=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.62,.52,.82);
+composer.addPass(bloomPass);
 
 // Real forest light from a Poly Haven CC0 HDRI. It lights the PBR models and
 // reflects naturally on the lake while the custom dawn sky stays visible.
@@ -706,10 +715,10 @@ function animate(){
  }
  streamPositions.needsUpdate=true;streamGeometry.computeVertexNormals();
  if(!foundSpark&&player.position.distanceTo(spark.position)<5){foundSpark=true;spark.visible=false;sparkLight.intensity=0;questFlags.nitzri=true;questFlags.bridge=true;questFlags.ruins=true;questFlags.dragon=true;refreshQuest();showToast('מצאתם את הניצוץ האחרון! האור חוזר ליער ✨');if(ambienceEnabled&&audioContext){[659.25,783.99,987.77].forEach((frequency,index)=>{const tone=audioContext.createOscillator(),gain=audioContext.createGain();tone.type='sine';tone.frequency.value=frequency;gain.gain.setValueAtTime(.0001,audioContext.currentTime+index*.12);gain.gain.exponentialRampToValueAtTime(.045,audioContext.currentTime+index*.12+.04);gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+index*.12+.55);tone.connect(gain);gain.connect(audioContext.destination);tone.start(audioContext.currentTime+index*.12);tone.stop(audioContext.currentTime+index*.12+.6)})}document.querySelector('#objective .title').textContent='הניצוץ נמצא!';document.querySelector('#objective p').textContent='היער מתעורר מחדש. ניצרי והדרקון מודים לכם על המסע.';scene.fog.color.set(0x9bbda5);scene.background.set(0x9bbda5);forestGlow.color.set(0xffd889);skyMaterial.uniforms.horizonColor.value.set(0xf0d8a4);skyMaterial.uniforms.zenithColor.value.set(0x607c6b);showDialogue('ניצרי','עשיתם את זה! האור חזר ליער. זכרו — לפעמים ניצוץ קטן מספיק כדי להאיר עולם שלם.')}
- drawMap();renderer.render(scene,camera);
+ drawMap();composer.render();
 }
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);bloomPass.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
 if(failedKeys.length)console.warn('Magic World: models that did not load:',failedKeys);
 </script>
 </body>
