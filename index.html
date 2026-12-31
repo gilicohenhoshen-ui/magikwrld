@@ -656,6 +656,8 @@ function drawMap(){
  const bp=mapPoint(34,-29);ctx.fillStyle='#d0d4ce';ctx.font='bold 18px sans-serif';ctx.fillText('⌒',bp.x-7,bp.y+7);
  const rp=mapPoint(-66,-35);ctx.fillStyle='#d5c4a1';ctx.font='bold 18px sans-serif';ctx.fillText('✥',rp.x-7,rp.y+7);
  const hp=mapPoint(-18,7);ctx.fillStyle='#f0bd83';ctx.font='bold 17px sans-serif';ctx.fillText('⌂',hp.x-6,hp.y+6);
+ const np=mapPoint(nitzri.group.position.x,nitzri.group.position.z);ctx.fillStyle='#a9eab5';ctx.font='bold 17px sans-serif';ctx.fillText('✧',np.x-6,np.y+6);
+ const wp=mapPoint(43,-40);ctx.fillStyle='#80d7dd';ctx.font='bold 16px sans-serif';ctx.fillText('≈',wp.x-6,wp.y+6);
  const sp=mapPoint(-31,-42);ctx.fillStyle='#a8e6da';ctx.font='bold 17px sans-serif';ctx.fillText('✦',sp.x-7,sp.y+6);
  const pp=mapPoint(player.position.x,player.position.z);ctx.fillStyle='#fff4ba';ctx.shadowColor='#fff0a2';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(pp.x,pp.y,7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
  const dp=mapPoint(dragonRoot.position.x,dragonRoot.position.z);ctx.fillStyle='#d8a67c';ctx.beginPath();ctx.arc(dp.x,dp.y,4.5,0,Math.PI*2);ctx.fill();
