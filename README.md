@@ -6,18 +6,20 @@ A browser-based 3D fantasy exploration game, built as a standalone GitHub Pages 
 
 https://gilicohenhoshen-ui.github.io/magikwrld/
 
-## Features
+## Current features
 
-- A 3D enchanted forest with several tree models, a winding trail and a lake.
-- A fairy-tale castle landmark, hidden cave, waterfall and magical grove.
+- A denser, varied forest of pines, old oaks, redwoods and glowing fantasy trees.
+- Textured forest floor, instanced grass, gently moving trees and a cinematic dawn sky.
+- A Neuschwanstein-inspired fairy-tale castle, hidden cave, detailed rocky waterfall and mossy stones.
+- A small fairy home beside the trail and Nitzri as a detailed forest fairy model.
 - Third-person movement, running, jumping and mouse camera control.
-- A flying-pose dragon that glides around the forest and Nitzri, the winged forest spirit.
-- A changing mini-map and a story objective: find the last spark.
-- Cinematic lighting, fog, glowing particles and a redesigned fantasy interface.
+- A flying-pose dragon that glides around the forest.
+- A changing mini-map and the story objective: find the last spark.
+- Glowing particles, warm windows, lake ripples and atmospheric lighting.
 
 ## 3D models and licenses
 
-The scene loads these GLB models at runtime from Mint's public model library:
+The game loads CC0 GLB models from Mint's public model library at runtime:
 
 - [Pine Tree](https://mint.gg/free-3d-models/pine-tree)
 - [Old Oak Tree](https://mint.gg/free-3d-models/old-oak-tree)
@@ -26,10 +28,14 @@ The scene loads these GLB models at runtime from Mint's public model library:
 - [Neuschwanstein Castle](https://mint.gg/free-3d-models/neuschwanstein-castle)
 - [Flying Dragon](https://mint.gg/free-3d-models/flying-dragon)
 - [Elf Mage Character](https://mint.gg/free-3d-models/elf-mage-character)
+- [Forest Fairy Character](https://mint.gg/free-3d-models/forest-fairy-character)
+- [Rocky Waterfall](https://mint.gg/free-3d-models/rocky-waterfall)
+- [Mossy Boulder](https://mint.gg/free-3d-models/mossy-boulder)
+- [Fairy House](https://mint.gg/free-3d-models/fairy-house)
 
-The model pages identify these assets as CC0 1.0 Universal. The game loads the GLB files from the model host, so an internet connection is needed while playing.
+Each listed model page identifies the model as CC0 1.0 Universal. The GLB files are loaded from the model host, so an internet connection is required while playing. If the host is unavailable or blocks a request, that model may not appear.
 
-Some models are static meshes. The dragon glides along a flight path but does not have independently rigged wing-flap animation; Nitzri's wings and the player movement are animated in the scene.
+Several models are static meshes. The dragon glides along a flight path but does not have independently rigged wing-flap animation. Nitzri gently floats; her forest-fairy model is static. The code supports embedded GLTF animation clips when a model provides them.
 
 ## Run locally
 
