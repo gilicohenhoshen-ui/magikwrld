@@ -622,19 +622,37 @@ const dialogue=document.getElementById('dialogue'),dialogueName=document.getElem
 let dialogueTimer=null;
 function showDialogue(name,message){dialogueName.textContent=name;dialogueText.textContent=message;dialogue.style.opacity=1;clearTimeout(dialogueTimer);dialogueTimer=setTimeout(()=>dialogue.style.opacity=0,5200)}
 let conversationStep=0;
-const questFlags={nitzri:false,bridge:false,ruins:false,dragon:false};
+const questFlags={nitzri:false,bridge:false,ruins:false,dragon:false,spark:false};
 function refreshQuest(){
  const count=Object.values(questFlags).filter(Boolean).length;
- document.getElementById('questCount').textContent=count+' / 4';
- document.querySelector('#questTrack i').style.width=(count/4*100)+'%';
+ document.getElementById('questCount').textContent=count+' / 5';
+ document.querySelector('#questTrack i').style.width=(count/5*100)+'%';
  const title=document.querySelector('#objective .title'),copy=document.querySelector('#objective p');
- if(foundSpark){title.textContent='הניצוץ נמצא!';copy.textContent='היער מתעורר מחדש. המסע שלכם החזיר את האור.';return}
- if(!questFlags.nitzri){title.textContent='מצאו את ניצרי';copy.textContent='התחילו בשיחה עם שומרת היער, ואז המשיכו בשביל אל הגשר העתיק.';return}
- if(!questFlags.bridge){title.textContent='חצו את גשר האבן';copy.textContent='הגשר העתיק מוביל אל המקדש שמסתתר בין העצים.';return}
- if(!questFlags.ruins){title.textContent='גלו את המקדש העתיק';copy.textContent='חפשו את הסימן הזוהר שנשאר על האבנים.';return}
- if(!questFlags.dragon){title.textContent='פגשו את הדרקון';copy.textContent='הדרקון ראה את הניצוץ האחרון עף אל המערה.';return}
+ const chapter=document.querySelector('.chapter');
+ if(foundSpark){
+  title.textContent='הניצוץ נמצא!';copy.textContent='היער מתעורר מחדש. המסע שלכם החזיר את האור.';
+  chapter.textContent='✦ פרק חמישי · האור חוזר ליער';return;
+ }
+ if(!questFlags.nitzri){
+  title.textContent='מצאו את ניצרי';copy.textContent='התחילו בשיחה עם שומרת היער, ואז המשיכו בשביל אל הגשר העתיק.';
+  chapter.textContent='✦ פרק ראשון · היער המתעורר';return;
+ }
+ if(!questFlags.bridge){
+  title.textContent='חצו את גשר האבן';copy.textContent='הגשר העתיק מוביל אל המקדש שמסתתר בין העצים.';
+  chapter.textContent='✦ פרק שני · מעבר האבן';return;
+ }
+ if(!questFlags.ruins){
+  title.textContent='גלו את המקדש העתיק';copy.textContent='חפשו את הסימן הזוהר שנשאר על האבנים.';
+  chapter.textContent='✦ פרק שלישי · המקדש הנסתר';return;
+ }
+ if(!questFlags.dragon){
+  title.textContent='פגשו את הדרקון';copy.textContent='הדרקון ראה את הניצוץ האחרון עף אל המערה.';
+  chapter.textContent='✦ פרק רביעי · שומר השמיים';return;
+ }
  title.textContent='עקבו אחרי האור';copy.textContent='התקרבו למערה והחזירו את הניצוץ האחרון ליער.';
+ chapter.textContent='✦ פרק חמישי · הניצוץ האחרון';
 }
+refreshQuest();
 function interact(){
  const toNitzri=player.position.distanceTo(nitzri.group.position);
  const toHouse=fairyHouseObject?player.position.distanceTo(fairyHouseObject.position):Infinity;
@@ -737,7 +755,7 @@ function animate(){
   streamPositions.setY(i,streamVertices[i*3+1]+Math.sin(t*2.2+x*.18+z*.12)*.024);
  }
  streamPositions.needsUpdate=true;streamGeometry.computeVertexNormals();
- if(!foundSpark&&player.position.distanceTo(spark.position)<5){foundSpark=true;spark.visible=false;sparkLight.intensity=0;questFlags.nitzri=true;questFlags.bridge=true;questFlags.ruins=true;questFlags.dragon=true;refreshQuest();showToast('מצאתם את הניצוץ האחרון! האור חוזר ליער ✨');if(ambienceEnabled&&audioContext){[659.25,783.99,987.77].forEach((frequency,index)=>{const tone=audioContext.createOscillator(),gain=audioContext.createGain();tone.type='sine';tone.frequency.value=frequency;gain.gain.setValueAtTime(.0001,audioContext.currentTime+index*.12);gain.gain.exponentialRampToValueAtTime(.045,audioContext.currentTime+index*.12+.04);gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+index*.12+.55);tone.connect(gain);gain.connect(audioContext.destination);tone.start(audioContext.currentTime+index*.12);tone.stop(audioContext.currentTime+index*.12+.6)})}document.querySelector('#objective .title').textContent='הניצוץ נמצא!';document.querySelector('#objective p').textContent='היער מתעורר מחדש. ניצרי והדרקון מודים לכם על המסע.';scene.fog.color.set(0x9bbda5);scene.background.set(0x9bbda5);forestGlow.color.set(0xffd889);skyMaterial.uniforms.horizonColor.value.set(0xf0d8a4);skyMaterial.uniforms.zenithColor.value.set(0x607c6b);showDialogue('ניצרי','עשיתם את זה! האור חזר ליער. זכרו — לפעמים ניצוץ קטן מספיק כדי להאיר עולם שלם.')}
+ if(!foundSpark&&player.position.distanceTo(spark.position)<5){foundSpark=true;spark.visible=false;sparkLight.intensity=0;questFlags.nitzri=true;questFlags.bridge=true;questFlags.ruins=true;questFlags.dragon=true;questFlags.spark=true;refreshQuest();showToast('מצאתם את הניצוץ האחרון! האור חוזר ליער ✨');if(ambienceEnabled&&audioContext){[659.25,783.99,987.77].forEach((frequency,index)=>{const tone=audioContext.createOscillator(),gain=audioContext.createGain();tone.type='sine';tone.frequency.value=frequency;gain.gain.setValueAtTime(.0001,audioContext.currentTime+index*.12);gain.gain.exponentialRampToValueAtTime(.045,audioContext.currentTime+index*.12+.04);gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+index*.12+.55);tone.connect(gain);gain.connect(audioContext.destination);tone.start(audioContext.currentTime+index*.12);tone.stop(audioContext.currentTime+index*.12+.6)})}document.querySelector('#objective .title').textContent='הניצוץ נמצא!';document.querySelector('#objective p').textContent='היער מתעורר מחדש. ניצרי והדרקון מודים לכם על המסע.';scene.fog.color.set(0x9bbda5);scene.background.set(0x9bbda5);forestGlow.color.set(0xffd889);skyMaterial.uniforms.horizonColor.value.set(0xf0d8a4);skyMaterial.uniforms.zenithColor.value.set(0x607c6b);showDialogue('ניצרי','עשיתם את זה! האור חזר ליער. זכרו — לפעמים ניצוץ קטן מספיק כדי להאיר עולם שלם.')}
  drawMap();composer.render();
 }
 animate();
