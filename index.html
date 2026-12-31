@@ -245,7 +245,9 @@ const assetURLs={
  mossyBoulder:'https://mint.gg/free-3d-models/download/mossy-boulder.glb',
  fairyHouse:'https://mint.gg/free-3d-models/download/fairy-house.glb',
  stoneBridge:'https://mint.gg/free-3d-models/download/stone-arch-bridge.glb',
- ancientRuins:'https://mint.gg/free-3d-models/download/ancient-ruins.glb'
+ ancientRuins:'https://mint.gg/free-3d-models/download/ancient-ruins.glb',
+ fernBush:'https://mint.gg/free-3d-models/download/fern-bush.glb',
+ cattails:'https://mint.gg/free-3d-models/download/cattail-reeds-clump.glb'
 };
 const assets={},assetClips={},animationMixers=[];
 const loadAsset=(key,url)=>new Promise((resolve,reject)=>{loader.load(url,g=>{assets[key]=g.scene;assetClips[key]=g.animations||[];resolve(g.scene)},undefined,e=>reject(e))});
@@ -344,6 +346,39 @@ for(let i=0;i<magicTreeSpots.length;i++){
  const [x,z]=magicTreeSpots[i];
  if(assets.magicTree)addTree(assets.magicTree,x,z,3.4+seeded(i+1700)*.8,seeded(i+1800)*Math.PI*2);
  const groveLight=new THREE.PointLight(0x54e4cf,3.5,17);groveLight.position.set(x,3,z);scene.add(groveLight);
+}
+
+// Ferns and reeds create a second layer below the canopy.
+const windPlants=[];
+function addPlant(source,x,z,height,rotation=0,sink=0){
+ if(!source)return;
+ const root=new THREE.Group(),model=fitModelHeight(source,height);
+ root.add(model);root.position.set(x,groundHeight(x,z)-sink,z);root.rotation.y=rotation;
+ scene.add(root);windPlants.push({root,phase:seeded(x*11+z*9)*6.28});
+}
+if(assets.fernBush){
+ for(let i=0;i<52;i++){
+  const x=(seeded(i+6100)-.5)*150,z=(seeded(i+6300)-.5)*130;
+  const pathX=Math.sin((38-z)*.067)*10+Math.sin((38-z)*.018)*5;
+  if(Math.abs(x-pathX)<4.8)continue;
+  if((x-28)**2+(z+15)**2<470)continue;
+  if(x<-53&&z<-22)continue;
+  addPlant(assets.fernBush,x,z,1.35+seeded(i+6500)*.85,seeded(i+6700)*Math.PI*2,.14);
+ }
+}
+if(assets.cattails){
+ for(let i=0;i<18;i++){
+  const a=i*2.399,r=19.2+(i%3)*1.1;
+  const x=28+Math.cos(a)*r,z=-15+Math.sin(a)*r;
+  addPlant(assets.cattails,x,z,1.8+seeded(i+6900)*.6,a,.03);
+ }
+ // Extra reeds along the stream's banks.
+ for(let i=0;i<8;i++){
+  const u=.18+i*.085,p=streamCurve.getPointAt(u);
+  const side=i%2===0?-1:1;
+  const x=p.x+side*2.4,z=p.z+side*1.8;
+  addPlant(assets.cattails,x,z,1.7+seeded(i+7100)*.4,seeded(i+7200)*Math.PI*2,.03);
+ }
 }
 const castleGroup=new THREE.Group();
 if(assets.castle){const castle=fitModelHeight(assets.castle,32);castleGroup.add(castle)}
@@ -554,6 +589,7 @@ function animate(){
  interactHint.textContent=nearNitzri?'E — לדבר עם ניצרי':nearHouse?'E — לבדוק את בית הפיות':nearDragon?'E — לדבר עם הדרקון':nearBridge?'E — לבדוק את גשר האבן':nearRuins?'E — לחקור את המקדש':nearSpark?'E — להתקרב אל הניצוץ':'E — לדבר או לחקור';
  interactHint.style.opacity=(nearNitzri||nearHouse||nearSpark||nearDragon||nearBridge||nearRuins)?1:0;
  windTrees.forEach(o=>{o.root.rotation.z=Math.sin(t*.65+o.phase)*.014;o.root.rotation.x=Math.cos(t*.55+o.phase)*.011});
+ windPlants.forEach(o=>{o.root.rotation.z=Math.sin(t*1.1+o.phase)*.018;o.root.rotation.x=Math.cos(t*.9+o.phase)*.012});
  animationMixers.forEach(mixer=>mixer.update(dt));
  for(let i=0;i<ripples.length;i++){ripples[i].scale.setScalar(1+((t*.08+i*.2)%1)*.6);ripples[i].material.opacity=.17-((t*.08+i*.2)%1)*.14}
  const lakePositions=lake.geometry.attributes.position;
