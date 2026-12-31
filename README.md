@@ -8,7 +8,7 @@ https://gilicohenhoshen-ui.github.io/magikwrld/
 
 ## Current features
 
-- A dense enchanted forest with pines, old oaks, redwoods and glowing fantasy trees.
+- A dense enchanted forest with pines, old oaks, redwoods, glowing fantasy trees, ferns and reeds.
 - A PBR forest floor with CC0 diffuse, normal and roughness textures from Poly Haven, plus instanced grass, moving treetops and a cinematic dawn sky.
 - A fairy-tale castle, a stone arch bridge, an ancient sanctuary, hidden cave and waterfall.
 - A small fairy home and Nitzri, a forest-fairy character.
@@ -35,6 +35,8 @@ The game loads these GLB models at runtime from Mint's public model library:
 - [Fairy House](https://mint.gg/free-3d-models/fairy-house)
 - [Stone Arch Bridge](https://mint.gg/free-3d-models/stone-arch-bridge)
 - [Ancient Ruins](https://mint.gg/free-3d-models/ancient-ruins)
+- [Fern Bush](https://mint.gg/free-3d-models/fern-bush)
+- [Cattail Reeds Clump](https://mint.gg/free-3d-models/cattail-reeds-clump)
 
 Surface textures from Poly Haven (CC0 1.0):
 
