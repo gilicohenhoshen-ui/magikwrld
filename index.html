@@ -210,8 +210,25 @@ grass.count=grassCount;grass.instanceMatrix.needsUpdate=true;if(grass.instanceCo
 grass.frustumCulled=false;scene.add(grass);
 const pathPoints=[];for(let i=0;i<=90;i++){const z=38-i*1.37;const x=Math.sin(i*.067)*10+Math.sin(i*.018)*5;pathPoints.push(new THREE.Vector3(x,groundHeight(x,z)+.16,z))}
 const trailCurve=new THREE.CatmullRomCurve3(pathPoints);
-const trail=new THREE.Mesh(new THREE.TubeGeometry(trailCurve,320,2.1,10,false),material(0x8b8566,1));trail.position.y=.08;trail.receiveShadow=true;scene.add(trail);
-const trailEdge=new THREE.Mesh(new THREE.TubeGeometry(trailCurve,320,2.27,10,false),new THREE.MeshBasicMaterial({color:0xd5c99b,transparent:true,opacity:.11}));trailEdge.position.y=.04;scene.add(trailEdge);
+// A flat, terrain-hugging trail replaces the old round tube so the route reads as a real forest path.
+const trailVertices=[],trailIndices=[],trailUvs=[];
+for(let i=0;i<pathPoints.length;i++){
+ const previous=pathPoints[Math.max(0,i-1)],next=pathPoints[Math.min(pathPoints.length-1,i+1)];
+ const tangent=new THREE.Vector3(next.x-previous.x,0,next.z-previous.z).normalize();
+ const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
+ const p=pathPoints[i],halfWidth=2.45+Math.sin(i*.13)*.16;
+ const left=p.clone().addScaledVector(side,halfWidth),right=p.clone().addScaledVector(side,-halfWidth);
+ left.y=groundHeight(left.x,left.z)+.075;right.y=groundHeight(right.x,right.z)+.075;
+ trailVertices.push(left.x,left.y,left.z,right.x,right.y,right.z);
+ trailUvs.push(0,i*.115,1,i*.115);
+ if(i<pathPoints.length-1){const a=i*2;trailIndices.push(a,a+1,a+2,a+1,a+3,a+2)}
+}
+const trailGeometry=new THREE.BufferGeometry();
+trailGeometry.setAttribute('position',new THREE.Float32BufferAttribute(trailVertices,3));
+trailGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(trailUvs,2));
+trailGeometry.setIndex(trailIndices);trailGeometry.computeVertexNormals();
+const trailMaterial=material(0x9a8662,1);
+const trail=new THREE.Mesh(trailGeometry,trailMaterial);trail.receiveShadow=true;scene.add(trail);
 const waterMat=new THREE.MeshPhysicalMaterial({color:0x2c7379,roughness:.15,metalness:.16,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.08});
 const lake=new THREE.Mesh(new THREE.CircleGeometry(18,100),waterMat);lake.rotation.x=-Math.PI/2;lake.position.set(28,groundHeight(28,-15)+.16,-15);scene.add(lake);
 const lakeBasePositions=lake.geometry.attributes.position.array.slice();
@@ -284,7 +301,10 @@ const assetURLs={
  stoneBridge:'https://mint.gg/free-3d-models/download/stone-arch-bridge.glb',
  ancientRuins:'https://mint.gg/free-3d-models/download/ancient-ruins.glb',
  fernBush:'https://mint.gg/free-3d-models/download/fern-bush.glb',
- cattails:'https://mint.gg/free-3d-models/download/cattail-reeds-clump.glb'
+ cattails:'https://mint.gg/free-3d-models/download/cattail-reeds-clump.glb',
+ forestClearing:'https://mint.gg/free-3d-models/download/forest-clearing-with-trees.glb',
+ forestMountain:'https://mint.gg/free-3d-models/download/forest-covered-mountain.glb',
+ caveEntrance:'https://mint.gg/free-3d-models/download/rocky-cave-entrance.glb'
 };
 const assets={},assetClips={},animationMixers=[];
 const loadAsset=(key,url)=>new Promise((resolve,reject)=>{loader.load(url,g=>{assets[key]=g.scene;assetClips[key]=g.animations||[];resolve(g.scene)},undefined,e=>reject(e))});
@@ -407,7 +427,7 @@ function addTree(source,x,z,scale,rotation=0){
  root.add(model);root.position.set(x,groundHeight(x,z),z);root.rotation.y=rotation;
  scene.add(root);windTrees.push({root,phase:seeded(x*13+z*7)*6.28});
 }
-for(let i=0;i<128;i++){
+for(let i=0;i<28;i++){
  const x=(seeded(i+1)-.5)*190,z=seeded(i+100)*178-88;
  const pathX=Math.sin((38-z)*.067)*10+Math.sin((38-z)*.018)*5;
  if(Math.abs(x-pathX)<7.5)continue;
@@ -419,12 +439,37 @@ for(let i=0;i<128;i++){
  const scale=source===assets.redwood?6.2+seeded(i+350)*2.2:source===assets.oak?3.8+seeded(i+350)*1.7:5+seeded(i+350)*2.5;
  addTree(source,x,z,scale,seeded(i+600)*Math.PI*2);
 }
-for(let i=0;i<30;i++){
+for(let i=0;i<10;i++){
  const x=(seeded(i+900)-.5)*110,z=(seeded(i+1200)-.5)*92;
  if((x-28)**2+(z+15)**2<600)continue;
  const source=i%3===0?assets.redwood:i%3===1?assets.oak:assets.pine;
  if(source){const size=source===assets.redwood?5.5:source===assets.oak?3.7:4.5;addTree(source,x,z,size+seeded(i+1300)*1.5,seeded(i+1400)*Math.PI*2)}
 }
+// Full environment meshes add a natural, layered forest silhouette around the playable clearing.
+// Each pack contains many distinct trees, bushes and rocks in one efficient GLB.
+function addForestClearing(source,x,z,targetSize,rotation=0){
+ if(!source)return;
+ const biome=fitModelGrounded(source,targetSize);
+ biome.rotation.y=rotation;
+ biome.position.set(x,groundHeight(x,z),z);
+ scene.add(biome);
+}
+if(assets.forestClearing){
+ addForestClearing(assets.forestClearing,-72,4,78,-.16);
+ addForestClearing(assets.forestClearing,72,4,78,Math.PI+.18);
+ addForestClearing(assets.forestClearing,-88,-83,68,.5);
+ addForestClearing(assets.forestClearing,88,-83,68,Math.PI-.42);
+}
+if(assets.forestMountain){
+ const mountainSpots=[[-92,-125,88],[0,-143,104],[94,-126,88]];
+ mountainSpots.forEach(([x,z,size],i)=>{
+  const mountain=fitModelGrounded(assets.forestMountain,size);
+  mountain.position.set(x,groundHeight(x,z)-.1,z);
+  mountain.rotation.y=[-.18,.32,Math.PI-.22][i];
+  scene.add(mountain);
+ });
+}
+
 // A small magical grove around the hidden cave.
 const magicTreeSpots=[[-42,-38],[-21,-37],[-43,-57],[-18,-57],[-49,-47]];
 for(let i=0;i<magicTreeSpots.length;i++){
@@ -442,7 +487,7 @@ function addPlant(source,x,z,height,rotation=0,sink=0){
  scene.add(root);windPlants.push({root,phase:seeded(x*11+z*9)*6.28});
 }
 if(assets.fernBush){
- for(let i=0;i<52;i++){
+ for(let i=0;i<18;i++){
   const x=(seeded(i+6100)-.5)*150,z=(seeded(i+6300)-.5)*130;
   const pathX=Math.sin((38-z)*.067)*10+Math.sin((38-z)*.018)*5;
   if(Math.abs(x-pathX)<4.8)continue;
@@ -452,14 +497,14 @@ if(assets.fernBush){
  }
 }
 if(assets.cattails){
- for(let i=0;i<18;i++){
+ for(let i=0;i<10;i++){
   const a=i*2.399,r=19.2+(i%3)*1.1;
   const x=28+Math.cos(a)*r,z=-15+Math.sin(a)*r;
   addPlant(assets.cattails,x,z,1.8+seeded(i+6900)*.6,a,.03);
  }
  // Extra reeds along the stream's banks.
- for(let i=0;i<8;i++){
-  const u=.18+i*.085,p=streamCurve.getPointAt(u);
+ for(let i=0;i<4;i++){
+  const u=.18+i*.16,p=streamCurve.getPointAt(u);
   const side=i%2===0?-1:1;
   const x=p.x+side*2.4,z=p.z+side*1.8;
   addPlant(assets.cattails,x,z,1.7+seeded(i+7100)*.4,seeded(i+7200)*Math.PI*2,.03);
@@ -526,8 +571,17 @@ surfaceLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/moss
 surfaceLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/mossy_rock/mossy_rock_nor_gl_4k.png',
  texture=>{caveStone.normalMap=configureRepeatTexture(texture,3);caveStone.normalScale.set(.7,.7);caveStone.needsUpdate=true;},
  undefined,error=>console.warn('Mossy rock normal map unavailable.',error));
-const arch=new THREE.Mesh(new THREE.TorusGeometry(4.7,.9,14,56,Math.PI),caveStone);arch.position.set(-31,4,-48);arch.rotation.z=Math.PI;cave.add(arch);
-const opening=new THREE.Mesh(new THREE.CircleGeometry(4.15,48),dark);opening.position.set(-31,3.1,-47.8);cave.add(opening);
+if(assets.caveEntrance){
+ const entrance=fitModelGrounded(assets.caveEntrance,14);
+ entrance.position.set(-31,groundHeight(-31,-48),-48);
+ entrance.rotation.y=Math.PI;
+ cave.add(entrance);
+}else{
+ const arch=new THREE.Mesh(new THREE.TorusGeometry(4.7,.9,14,56,Math.PI),caveStone);
+ arch.position.set(-31,4,-48);arch.rotation.z=Math.PI;cave.add(arch);
+ const opening=new THREE.Mesh(new THREE.CircleGeometry(4.15,48),dark);
+ opening.position.set(-31,3.1,-47.8);cave.add(opening);
+}
 for(let i=0;i<7;i++){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.48+(i%3)*.18,1),new THREE.MeshStandardMaterial({color:0x8be5d2,emissive:0x31a98d,emissiveIntensity:1.5,roughness:.15}));crystal.position.set(-35+i*1.15,.8+(i%3)*.55,-46.9);cave.add(crystal)}scene.add(cave);
 let waterfallRoot=null;
 if(assets.waterfallModel){
@@ -556,14 +610,14 @@ const waterfallPool=new THREE.Mesh(new THREE.CircleGeometry(6,60),new THREE.Mesh
 
 // Moss-covered stones make the cave approach and water edges feel grounded.
 if(assets.mossyBoulder){
- for(let i=0;i<18;i++){
+ for(let i=0;i<10;i++){
   const a=i*2.399,r=5+(i%5)*2.2,x=-31+Math.cos(a)*r,z=-43+Math.sin(a)*r;
   if(i%3===0)continue;
   const rock=assets.mossyBoulder.clone(true),scale=.65+seeded(i+5200)*1.25;
   rock.scale.setScalar(scale);rock.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
   rock.position.set(x,groundHeight(x,z)-.22,z);rock.rotation.y=seeded(i+5400)*Math.PI*2;scene.add(rock);
  }
- for(let i=0;i<10;i++){
+ for(let i=0;i<5;i++){
   const a=i*.628,r=20.5,x=28+Math.cos(a)*r,z=-15+Math.sin(a)*r;
   const rock=assets.mossyBoulder.clone(true);rock.scale.setScalar(.7+seeded(i+5500)*.7);
   rock.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
