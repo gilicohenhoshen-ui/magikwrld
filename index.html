@@ -36,9 +36,9 @@ button:hover{filter:brightness(1.12);transform:translateY(-1px)}
  <div class="panel" id="mapWrap"><div id="mapTitle">מפת העולם הקסום</div><canvas id="map" width="300" height="240"></canvas><div id="mapLegend">✦ אגם · ✧ ניצוץ · ● את/ה</div></div>
  <div class="panel" id="help"><b>תנועה בעולם</b><br>W A S D או החצים — הליכה<br>Shift — ריצה · רווח — קפיצה<br>הזיזו את העכבר לסיבוב המצלמה</div>
 </div>
-<div id="status" class="panel"><div class="name">היער הקסום</div><p>חפשו את הניצוץ האחרון. הדרקון וניצרי מחכים בשביל שמעבר לאגם.</p></div>
+<div id="status" class="panel"><div class="name">היער הקסום</div><p>גלו את הגשר, המפל, המערה והטירה. הניצוץ האחרון ממתין במערה.</p></div>
 <div id="toast"></div>
-<div id="start"><div class="intro"><h1>MAGIC WORLD</h1><div class="sub">A JOURNEY THROUGH THE ENCHANTED FOREST</div><p>היער איבד את הניצוץ האחרון שלו.<br>צאו למסע בין עצים עתיקים, אורות קסומים ואגם מסתורי.<br>אולי הדרקון וניצרי יעזרו לכם למצוא אותו.</p><button id="begin">כניסה לעולם הקסום ✨</button></div></div>
+<div id="start"><div class="intro"><h1>MAGIC WORLD</h1><div class="sub">A JOURNEY THROUGH THE ENCHANTED FOREST</div><p>היער איבד את הניצוץ האחרון שלו.<br>חקרו את האגם, חצו את הגשר, גלו את המפל והמערה.<br>הטירה העתיקה מסתירה סודות — הדרקון וניצרי ילוו אתכם.</p><button id="begin">כניסה לעולם הקסום ✨</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const mount=document.getElementById('game');
@@ -101,6 +101,72 @@ let ear=new THREE.Mesh(new THREE.ConeGeometry(.16,.7,7),leaf);ear.position.set(s
 const wings=[];for(let s of [-1,1]){let p=new THREE.Group();p.position.set(s*.38,1.9,.1);let sh=new THREE.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(s*1.2,1.6,s*2.1,1.25);sh.quadraticCurveTo(s*1.4,.1,s*.2,-.7);sh.quadraticCurveTo(0,-.2,0,0);let w=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshBasicMaterial({color:0x8dcf87,transparent:true,opacity:.78,side:THREE.DoubleSide}));p.add(w);n.add(p);wings.push({p,s})}
 return {group:n,wings}}
 const nitzri=makeNitzri();nitzri.group.position.set(12,0,-8);scene.add(nitzri.group);
+
+// === הרחבת עולם הקסם: טירה, גשר, מערה, מפל ופטריות ===
+// גשר עץ עתיק מעל זרוע האגם
+const bridge = new THREE.Group();
+const wood = mat(0x60432c), woodLight = mat(0x8b6740), iron = mat(0x38433b,.35,.7);
+for(let i=0;i<13;i++){
+ const z=-7-i*1.65, x=7+i*.72;
+ const plank=new THREE.Mesh(new THREE.BoxGeometry(3.7,.22,1.5),woodLight);
+ plank.position.set(x,.55,z); plank.rotation.y=-.38; plank.castShadow=true; bridge.add(plank);
+ for(let side of [-1,1]){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.13,.17,1.5,8),wood);
+  post.position.set(x+side*1.65,1.12,z);bridge.add(post);
+ }
+}
+const railL=new THREE.Mesh(new THREE.BoxGeometry(2.4,.16,22),wood);
+railL.position.set(11,1.65,-17);railL.rotation.y=-.42;bridge.add(railL);
+const railR=railL.clone();railR.position.x+=3.1;bridge.add(railR);
+bridge.position.set(0,0,0);scene.add(bridge);
+// מפל הזורם מהמצוק אל האגם
+const cliffMat=mat(0x52645a), cliff=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),cliffMat);
+cliff.scale.set(8,7,5);cliff.position.set(39,5,-38);cliff.castShadow=true;scene.add(cliff);
+const fallMat=new THREE.MeshPhysicalMaterial({color:0x8bd8dc,transparent:true,opacity:.62,roughness:.12,metalness:.12,side:THREE.DoubleSide});
+const waterfall=new THREE.Mesh(new THREE.PlaneGeometry(8,10,8,18),fallMat);
+waterfall.position.set(34,5,-31);waterfall.rotation.y=-.22;scene.add(waterfall);
+const pool=new THREE.Mesh(new THREE.CircleGeometry(6,48),new THREE.MeshPhysicalMaterial({color:0x4cabb0,roughness:.2,transparent:true,opacity:.8}));
+pool.rotation.x=-Math.PI/2;pool.position.set(32,.08,-26);scene.add(pool);
+// מערה מסתורית בפתח ההר
+const caveRock=mat(0x3c4a40), caveDark=new THREE.MeshStandardMaterial({color:0x080e0b,roughness:1});
+const caveFrame=new THREE.Mesh(new THREE.TorusGeometry(5,1.35,10,24,Math.PI),caveRock);
+caveFrame.position.set(-32,4,-48);caveFrame.rotation.z=Math.PI;scene.add(caveFrame);
+const caveHole=new THREE.Mesh(new THREE.CircleGeometry(4.4,32),caveDark);
+caveHole.position.set(-32,3.2,-47.7);scene.add(caveHole);
+for(let i=0;i<8;i++){
+ const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.45+(i%3)*.12),new THREE.MeshStandardMaterial({color:0x66d6bb,emissive:0x1b9b79,emissiveIntensity:1.4,roughness:.2}));
+ crystal.position.set(-36+i*1.1,1.3+(i%3)*.65,-46.8);scene.add(crystal);
+}
+// טירה עתיקה על המצוק
+const castle=new THREE.Group(), stone=mat(0x77766a), stoneDark=mat(0x4c5149), roof=mat(0x34483e), windowMat=new THREE.MeshBasicMaterial({color:0xffd985});
+const keep=new THREE.Mesh(new THREE.BoxGeometry(13,12,10),stone);keep.position.y=6;keep.castShadow=true;castle.add(keep);
+const gate=new THREE.Mesh(new THREE.BoxGeometry(3.1,4.5,.3),stoneDark);gate.position.set(0,2.2,5.16);castle.add(gate);
+for(let x of [-4.7,4.7]) for(let z of [-3.4,3.4]){
+ const tower=new THREE.Mesh(new THREE.CylinderGeometry(1.8,2.1,15,12),stone);tower.position.set(x,7.5,z);tower.castShadow=true;castle.add(tower);
+ const cap=new THREE.Mesh(new THREE.ConeGeometry(2.4,3.4,12),roof);cap.position.set(x,16.6,z);castle.add(cap);
+ for(let k=0;k<4;k++){const slit=new THREE.Mesh(new THREE.BoxGeometry(.38,1.5,.12),windowMat);slit.position.set(x,7+k*1.7,z+1.85);castle.add(slit)}
+}
+for(let x=-5;x<=5;x+=2){const crenel=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.4,1.1),stone);crenel.position.set(x,12.6,4.4);castle.add(crenel)}
+castle.position.set(53,0,-76);castle.rotation.y=-.25;scene.add(castle);
+// עצים עם שורשים רחבים
+function addRoots(x,z,s=1){for(let j=0;j<5;j++){const a=j*Math.PI*2/5;const root=new THREE.Mesh(new THREE.CylinderGeometry(.06*s,.48*s,3.2*s,7),trunkMat);root.position.set(x+Math.cos(a)*1.25*s,.34*s,z+Math.sin(a)*1.25*s);root.rotation.z=Math.cos(a)*.55;root.rotation.x=Math.sin(a)*.55;scene.add(root)}}
+for(let i=0;i<26;i++){let x=Math.sin(i*7.1)*58,z=Math.cos(i*4.3)*58;if((x-20)**2+(z+18)**2>500)addRoots(x,z,.7+(i%4)*.15)}
+// פטריות זוהרות לאורך השביל
+for(let i=0;i<38;i++){
+ const x=Math.sin(i*3.4)*18+(i%3)*2,z=30-i*2.25;
+ const stem=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,.65,8),mat(0xd4c9a1));stem.position.set(x,.34,z);scene.add(stem);
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(.48,12,8),new THREE.MeshStandardMaterial({color:i%2?0x9b6cbd:0xe4a85c,emissive:i%2?0x48235e:0x65310e,emissiveIntensity:.55}));cap.scale.y=.48;cap.position.set(x,.78,z);scene.add(cap);
+ const glow=new THREE.PointLight(i%2?0xb77bff:0xffc56c,1.2,4);glow.position.set(x,1,z);scene.add(glow);
+}
+// הניצוץ האחרון — פריט קסום שאפשר למצוא
+const spark=new THREE.Group();
+const sparkCore=new THREE.Mesh(new THREE.OctahedronGeometry(.72,1),new THREE.MeshStandardMaterial({color:0xffedaa,emissive:0xffc44e,emissiveIntensity:3,metalness:.25,roughness:.15}));
+spark.add(sparkCore);
+for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25+i*.35,.035,8,48),new THREE.MeshBasicMaterial({color:i===1?0x8fffe0:0xffdf8b,transparent:true,opacity:.8}));ring.rotation.set(i*.8,i*.65,0);spark.add(ring)}
+spark.position.set(-32,3.8,-42);scene.add(spark);
+const sparkLight=new THREE.PointLight(0xffd66f,12,22);sparkLight.position.copy(spark.position);scene.add(sparkLight);
+let foundSpark=false;
+
 // distant mountains
 for(let i=0;i<16;i++){let m=new THREE.Mesh(new THREE.ConeGeometry(13+(i%4)*3,25+(i%5)*5,7),mat(i%2?0x566f63:0x687c70));m.position.set((i-8)*17,-1,-105-(i%3)*9);scene.add(m)}
 // controls + camera
@@ -123,8 +189,8 @@ let target=new THREE.Vector3(player.position.x+Math.sin(yaw)*9,player.position.y
 dragon.wings.forEach(({pivot,s})=>pivot.rotation.z=s*(.25+Math.sin(t*3.2)*.48));dragon.group.position.y=Math.sin(t*1.4)*.35;
 nitzri.wings.forEach(({p,s})=>p.rotation.z=s*(.15+Math.sin(t*5)*.38));nitzri.group.position.y=Math.sin(t*2.1)*.25;nitzri.group.position.x=12+Math.sin(t*.45)*1.2;
 motes.forEach(o=>{o.mesh.position.y=o.base.y+Math.sin(t*1.5+o.phase)*.7;o.mesh.position.x=o.base.x+Math.sin(t*.5+o.phase)*.4});
-water.material.opacity=.82+Math.sin(t*1.2)*.06;water.rotation.z=Math.sin(t*.3)*.012;fill.intensity=30+Math.sin(t*2)*8;
-drawMap();renderer.render(scene,camera)}
+water.material.opacity=.82+Math.sin(t*1.2)*.06;waterfall.position.y=5+Math.sin(t*3)*.08;spark.rotation.y=t*.8;spark.position.y=3.8+Math.sin(t*2)*.35;spark.children.forEach((o,i)=>{if(i>0)o.rotation.z=t*(i%2?-.45:.35)});water.rotation.z=Math.sin(t*.3)*.012;fill.intensity=30+Math.sin(t*2)*8;
+if(!foundSpark&&player.position.distanceTo(spark.position)<4){foundSpark=true;spark.visible=false;sparkLight.intensity=0;showToast('מצאתם את הניצוץ האחרון! אור הקסם חוזר ליער ✨');document.querySelector('#status .name').textContent='הניצוץ נמצא!';document.querySelector('#status p').textContent='המערה התעוררה והיער מתחיל לזהור מחדש.';}drawMap();renderer.render(scene,camera)}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
