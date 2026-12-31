@@ -9,14 +9,15 @@ https://gilicohenhoshen-ui.github.io/magikwrld/
 ## Current features
 
 - A dense enchanted forest with pines, old oaks, redwoods, glowing fantasy trees, ferns and reeds.
-- A PBR forest floor with CC0 diffuse, normal and roughness textures from Poly Haven, plus instanced grass, moving treetops and a cinematic dawn sky.
-- A fairy-tale castle, a stone arch bridge, an ancient sanctuary, hidden cave and waterfall.
-- A small fairy home and Nitzri, a forest-fairy character.
-- A stream that flows from the waterfall toward the lake.
-- Third-person movement, running, jumping and mouse camera control.
-- A flying dragon, a changing mini-map and the story objective: find the last spark.
-- Interaction prompts and short dialogue with Nitzri, the dragon, the old bridge and ancient ruins.
-- Glowing particles, lake ripples, warm lights and atmospheric lighting.
+- A textured forest floor with CC0 PBR maps, instanced grass and moving foliage.
+- A real forest HDRI used for image-based lighting and reflections, plus a custom dawn sky.
+- A fairy-tale castle, stone arch bridge, ancient sanctuary, hidden cave and rocky waterfall.
+- A small fairy home and Nitzri, a forest-fairy character who roams her own grove.
+- A stream that flows from the waterfall toward the lake, lake ripples and waterfall mist.
+- Third-person movement, running, jumping, mouse camera rotation and scroll-wheel zoom.
+- A flying dragon with animated wing deformation and Nitzri with animated wings.
+- A changing mini-map, a four-step quest tracker and dialogue with nearby characters and landmarks.
+- An optional forest ambience sound toggle and a discovery chime for the last spark.
 
 ## 3D models and licenses
 
@@ -38,14 +39,21 @@ The game loads these GLB models at runtime from Mint's public model library:
 - [Fern Bush](https://mint.gg/free-3d-models/fern-bush)
 - [Cattail Reeds Clump](https://mint.gg/free-3d-models/cattail-reeds-clump)
 
-Surface textures from Poly Haven (CC0 1.0):
+The model pages identify these assets as CC0 1.0 Universal. The GLB files are loaded from the model host, so an internet connection is required while playing. If a model host is unavailable or blocks a request, that model may not appear.
 
-- [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01)
-- [Mossy Rock](https://polyhaven.com/a/mossy_rock)
+## Surface textures and environment lighting
 
-The model pages identify these assets as CC0 1.0 Universal. Their GLB files include textures. The files are loaded from the model host at runtime, so an internet connection is required while playing. If a model host is unavailable or blocks a request, that model may not appear.
+The game uses these CC0 assets from Poly Haven:
 
-Several models are static meshes. The dragon glides along a flight path but does not have independently rigged wing-flap animation. Nitzri gently floats; her forest-fairy model is static. The code supports embedded GLTF animation clips when a model provides them.
+- [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01) — diffuse, normal and roughness maps.
+- [Mossy Rock](https://polyhaven.com/a/mossy_rock) — diffuse and normal maps.
+- [Forest Slope HDRI](https://polyhaven.com/a/forest_slope) — 2K HDR environment lighting and reflections.
+
+The HDRI is converted to a prefiltered environment map by Three.js. If it cannot load, the realtime lighting rig and custom sky remain active.
+
+## Animation note
+
+The dragon and fairy use vertex-based wing motion in addition to any animation clips embedded in their GLB files. Their supplied models are not guaranteed to include fully rigged skeletal animation. The game also animates their movement through the scene.
 
 ## Run locally
 
@@ -64,7 +72,8 @@ Then visit `http://localhost:8000`.
 - Space: jump
 - E: interact with nearby characters and landmarks
 - Drag the mouse: rotate the camera
-- Use the sound button in the top-right corner to turn the soft forest ambience on or off.
+- Mouse wheel: zoom the camera
+- Sound button: toggle forest ambience
 
 ## Publishing
 
