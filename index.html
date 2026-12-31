@@ -46,10 +46,10 @@ header{position:fixed;z-index:5;top:22px;left:26px;right:26px;display:flex;justi
 <div id="game"></div><div class="grain"></div><div class="vignette"></div>
 <header><div class="brand"><strong>MAGIC WORLD</strong><small>THE LAST SPARK</small></div><div style="display:flex;gap:8px;align-items:center"><button id="soundToggle" type="button" aria-pressed="false">♫ צלילי היער: כבוי</button><div class="chapter">✦ פרק ראשון · היער המתעורר</div></div></header>
 <div id="hud">
- <div class="glass" id="mapPanel"><div id="mapTitle">מפת העולם הקסום</div><canvas id="map" width="338" height="264"></canvas><div id="mapLegend">● את/ה　✦ הניצוץ　⌂ הטירה</div></div>
+ <div class="glass" id="mapPanel"><div id="mapTitle">מפת העולם הקסום</div><canvas id="map" width="338" height="264"></canvas><div id="mapLegend">● את/ה　✦ הניצוץ　⌂ מקומות חשובים</div></div>
  <div class="glass" id="controls"><b>המסע שלך</b><br><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> או החצים — תנועה<br><span class="key">Shift</span> — ריצה　<span class="key">רווח</span> — קפיצה<br><span class="key">E</span> — לדבר או לחקור<br>גרירת העכבר — סיבוב המצלמה</div>
 </div>
-<div class="glass" id="objective"><div class="eyebrow">המשימה שלך</div><div class="title">מצאו את הניצוץ האחרון</div><p>עברו דרך היער, עקבו אחר האור ופגשו את הדרקון ואת ניצרי.</p></div>
+<div class="glass" id="objective"><div class="eyebrow">המשימה שלך</div><div class="title">מצאו את הניצוץ האחרון</div><p>חצו את גשר האבן, גלו את המקדש העתיק, ופגשו את הדרקון ואת ניצרי בדרך אל הניצוץ.</p></div>
 <div id="loadingTag">טוען את עולם הקסם…</div><div id="toast"></div>
 <div id="interactHint">E — לדבר עם ניצרי</div>
 <div id="dialogue"><strong id="dialogueName">ניצרי</strong><span id="dialogueText"></span></div>
@@ -385,7 +385,15 @@ if(assets.waterfallModel){
  waterSheet.position.set(38.7,4.4,-34.8);waterSheet.rotation.y=-.25;waterfallRootFallback.add(waterSheet);scene.add(waterfallRootFallback);
 }
 if(!assets.waterfallModel){
- const waterfallPool=new THREE.Mesh(new THREE.CircleGeometry(6,60),new THREE.MeshPhysicalMaterial({color:0x4baab0,transparent:true,opacity:.76,roughness:.18}));
+ const mistCount=180,mistPositions=new Float32Array(mistCount*3),mistBases=new Float32Array(mistCount*3);
+for(let i=0;i<mistCount;i++){
+ const x=43+(Math.random()-.5)*13,y=1+Math.random()*8,z=-39+(Math.random()-.5)*10;
+ mistPositions[i*3]=mistBases[i*3]=x;mistPositions[i*3+1]=mistBases[i*3+1]=y;mistPositions[i*3+2]=mistBases[i*3+2]=z;
+}
+const mistGeometry=new THREE.BufferGeometry();mistGeometry.setAttribute('position',new THREE.BufferAttribute(mistPositions,3));
+const mist=new THREE.Points(mistGeometry,new THREE.PointsMaterial({color:0xc4eee5,size:.22,transparent:true,opacity:.35,depthWrite:false,sizeAttenuation:true}));
+scene.add(mist);
+const waterfallPool=new THREE.Mesh(new THREE.CircleGeometry(6,60),new THREE.MeshPhysicalMaterial({color:0x4baab0,transparent:true,opacity:.76,roughness:.18}));
  waterfallPool.rotation.x=-Math.PI/2;waterfallPool.position.set(43,groundHeight(43,-40)+.08,-36);scene.add(waterfallPool);
 }
 
@@ -424,7 +432,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.cli
 renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
 renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.004;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.002,-.12,.62);lastX=e.clientX;lastY=e.clientY});
 const toast=document.getElementById('toast');function showToast(message){toast.textContent=message;toast.style.opacity=1;clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toast.style.opacity=0,2800)}
-let audioContext=null,ambienceSource=null,ambienceGain=null,ambienceEnabled=false;
+let audioContext=null,ambienceSource=null,ambienceGain=null,ambienceTone=null,ambienceToneGain=null,ambienceEnabled=false;
 function setAmbience(enabled){
  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
  if(enabled){
@@ -438,13 +446,16 @@ function setAmbience(enabled){
    const filter=audioContext.createBiquadFilter();filter.type='lowpass';filter.frequency.value=360;filter.Q.value=.5;
    ambienceGain=audioContext.createGain();ambienceGain.gain.value=0;
    ambienceSource.connect(filter);filter.connect(ambienceGain);ambienceGain.connect(audioContext.destination);ambienceSource.start();
-   const lowTone=audioContext.createOscillator(),lowGain=audioContext.createGain();
-   lowTone.type='sine';lowTone.frequency.value=82;lowGain.gain.value=.008;lowTone.connect(lowGain);lowGain.connect(audioContext.destination);lowTone.start();
+   ambienceTone=audioContext.createOscillator();ambienceToneGain=audioContext.createGain();
+   ambienceTone.type='sine';ambienceTone.frequency.value=82;ambienceToneGain.gain.value=0;
+   ambienceTone.connect(ambienceToneGain);ambienceToneGain.connect(audioContext.destination);ambienceTone.start();
   }
   audioContext.resume();ambienceGain.gain.cancelScheduledValues(audioContext.currentTime);ambienceGain.gain.setTargetAtTime(.055,audioContext.currentTime,.8);
+  ambienceToneGain.gain.cancelScheduledValues(audioContext.currentTime);ambienceToneGain.gain.setTargetAtTime(.006,audioContext.currentTime,.9);
   ambienceEnabled=true;
  }else if(audioContext&&ambienceGain){
-  ambienceGain.gain.cancelScheduledValues(audioContext.currentTime);ambienceGain.gain.setTargetAtTime(0,audioContext.currentTime,.5);ambienceEnabled=false;
+  ambienceGain.gain.cancelScheduledValues(audioContext.currentTime);ambienceGain.gain.setTargetAtTime(0,audioContext.currentTime,.5);
+  ambienceToneGain.gain.cancelScheduledValues(audioContext.currentTime);ambienceToneGain.gain.setTargetAtTime(0,audioContext.currentTime,.5);ambienceEnabled=false;
  }
  const button=document.getElementById('soundToggle');button.setAttribute('aria-pressed',String(ambienceEnabled));button.textContent=ambienceEnabled?'♫ צלילי היער: פעילים':'♫ צלילי היער: כבוי';
 }
@@ -527,13 +538,20 @@ function animate(){
  forestGlow.intensity=31+Math.sin(t*1.7)*7;lakeGlow.intensity=22+Math.sin(t*1.2)*5;
  streamMaterial.opacity=.79+Math.sin(t*1.9)*.045;
  streamTexture.offset.y-=dt*.12;
+ for(let i=0;i<mistCount;i++){
+  const phase=t*.45+i*.31;
+  mistPositions[i*3]=mistBases[i*3]+Math.sin(phase)*.8;
+  mistPositions[i*3+1]=mistBases[i*3+1]+Math.sin(phase*1.4)*.34;
+  mistPositions[i*3+2]=mistBases[i*3+2]+Math.cos(phase*.8)*.55;
+ }
+ mistGeometry.attributes.position.needsUpdate=true;mist.material.opacity=.27+Math.sin(t*1.5)*.07;
  const streamPositions=streamGeometry.attributes.position;
  for(let i=0;i<streamPositions.count;i++){
   const x=streamVertices[i*3],z=streamVertices[i*3+2];
   streamPositions.setY(i,streamVertices[i*3+1]+Math.sin(t*2.2+x*.18+z*.12)*.024);
  }
  streamPositions.needsUpdate=true;streamGeometry.computeVertexNormals();
- if(!foundSpark&&player.position.distanceTo(spark.position)<5){foundSpark=true;spark.visible=false;sparkLight.intensity=0;showToast('מצאתם את הניצוץ האחרון! האור חוזר ליער ✨');document.querySelector('#objective .title').textContent='הניצוץ נמצא!';document.querySelector('#objective p').textContent='היער מתעורר מחדש. ניצרי והדרקון מודים לכם על המסע.';scene.fog.color.set(0x9bbda5);scene.background.set(0x9bbda5);forestGlow.color.set(0xffd889);skyMaterial.uniforms.horizonColor.value.set(0xf0d8a4);skyMaterial.uniforms.zenithColor.value.set(0x607c6b);showDialogue('ניצרי','עשיתם את זה! האור חזר ליער. זכרו — לפעמים ניצוץ קטן מספיק כדי להאיר עולם שלם.')}
+ if(!foundSpark&&player.position.distanceTo(spark.position)<5){foundSpark=true;spark.visible=false;sparkLight.intensity=0;showToast('מצאתם את הניצוץ האחרון! האור חוזר ליער ✨');if(ambienceEnabled&&audioContext){[659.25,783.99,987.77].forEach((frequency,index)=>{const tone=audioContext.createOscillator(),gain=audioContext.createGain();tone.type='sine';tone.frequency.value=frequency;gain.gain.setValueAtTime(.0001,audioContext.currentTime+index*.12);gain.gain.exponentialRampToValueAtTime(.045,audioContext.currentTime+index*.12+.04);gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+index*.12+.55);tone.connect(gain);gain.connect(audioContext.destination);tone.start(audioContext.currentTime+index*.12);tone.stop(audioContext.currentTime+index*.12+.6)})}document.querySelector('#objective .title').textContent='הניצוץ נמצא!';document.querySelector('#objective p').textContent='היער מתעורר מחדש. ניצרי והדרקון מודים לכם על המסע.';scene.fog.color.set(0x9bbda5);scene.background.set(0x9bbda5);forestGlow.color.set(0xffd889);skyMaterial.uniforms.horizonColor.value.set(0xf0d8a4);skyMaterial.uniforms.zenithColor.value.set(0x607c6b);showDialogue('ניצרי','עשיתם את זה! האור חזר ליער. זכרו — לפעמים ניצוץ קטן מספיק כדי להאיר עולם שלם.')}
  drawMap();renderer.render(scene,camera);
 }
 animate();
