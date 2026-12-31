@@ -124,8 +124,30 @@ const terrainGeo=new THREE.PlaneGeometry(240,240,150,150);const pos=terrainGeo.a
 for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=-pos.getY(i);pos.setZ(i,groundHeight(x,z))}
 terrainGeo.rotateX(-Math.PI/2);terrainGeo.computeVertexNormals();
 const floorTexture=makeForestFloorTexture();
-const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({map:floorTexture,roughness:.98}));
+const terrainMaterial=new THREE.MeshStandardMaterial({map:floorTexture,roughness:.98});
+const terrain=new THREE.Mesh(terrainGeo,terrainMaterial);
 terrain.receiveShadow=true;scene.add(terrain);
+
+// Replace the procedural fallback with genuine CC0 PBR forest-floor textures when the CDN responds.
+const surfaceLoader=new THREE.TextureLoader();
+surfaceLoader.setCrossOrigin('anonymous');
+function configureRepeatTexture(texture,repeat,colorSpace=THREE.NoColorSpace){
+ texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+ texture.repeat.set(repeat,repeat);
+ texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ texture.colorSpace=colorSpace;
+ texture.needsUpdate=true;
+ return texture;
+}
+surfaceLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/forrest_ground_01/forrest_ground_01_diff_4k.jpg',
+ texture=>{terrainMaterial.map=configureRepeatTexture(texture,42,THREE.SRGBColorSpace);terrainMaterial.needsUpdate=true;},
+ undefined,error=>console.warn('Forest floor diffuse texture unavailable; keeping procedural fallback.',error));
+surfaceLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/forrest_ground_01/forrest_ground_01_nor_gl_4k.png',
+ texture=>{terrainMaterial.normalMap=configureRepeatTexture(texture,42);terrainMaterial.normalScale.set(.48,.48);terrainMaterial.needsUpdate=true;},
+ undefined,error=>console.warn('Forest floor normal map unavailable.',error));
+surfaceLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/forrest_ground_01/forrest_ground_01_rough_4k.png',
+ texture=>{terrainMaterial.roughnessMap=configureRepeatTexture(texture,42);terrainMaterial.needsUpdate=true;},
+ undefined,error=>console.warn('Forest floor roughness map unavailable.',error));
 
 // Thousands of fine grass blades break up the open ground without heavy scene geometry.
 const grassGeometry=new THREE.BufferGeometry();
@@ -368,7 +390,13 @@ for(let i=0;i<4;i++){
  scene.add(torch);
 }
 
-const cave=new THREE.Group(),caveStone=material(0x4a574b,1),dark=material(0x07100c,1);
+const cave=new THREE.Group(),caveStone=material(0x8d947e,1),dark=material(0x07100c,1);
+surfaceLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/mossy_rock/mossy_rock_diff_4k.jpg',
+ texture=>{caveStone.map=configureRepeatTexture(texture,3,THREE.SRGBColorSpace);caveStone.needsUpdate=true;},
+ undefined,error=>console.warn('Mossy rock diffuse texture unavailable.',error));
+surfaceLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/mossy_rock/mossy_rock_nor_gl_4k.png',
+ texture=>{caveStone.normalMap=configureRepeatTexture(texture,3);caveStone.normalScale.set(.7,.7);caveStone.needsUpdate=true;},
+ undefined,error=>console.warn('Mossy rock normal map unavailable.',error));
 const arch=new THREE.Mesh(new THREE.TorusGeometry(4.7,.9,14,56,Math.PI),caveStone);arch.position.set(-31,4,-48);arch.rotation.z=Math.PI;cave.add(arch);
 const opening=new THREE.Mesh(new THREE.CircleGeometry(4.15,48),dark);opening.position.set(-31,3.1,-47.8);cave.add(opening);
 for(let i=0;i<7;i++){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.48+(i%3)*.18,1),new THREE.MeshStandardMaterial({color:0x8be5d2,emissive:0x31a98d,emissiveIntensity:1.5,roughness:.15}));crystal.position.set(-35+i*1.15,.8+(i%3)*.55,-46.9);cave.add(crystal)}scene.add(cave);
