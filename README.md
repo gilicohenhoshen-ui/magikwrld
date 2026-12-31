@@ -9,7 +9,7 @@ https://gilicohenhoshen-ui.github.io/magikwrld/
 ## Current features
 
 - A dense enchanted forest with pines, old oaks, redwoods and glowing fantasy trees.
-- A textured forest floor, instanced grass, moving treetops and a cinematic dawn sky.
+- A PBR forest floor with CC0 diffuse, normal and roughness textures from Poly Haven, plus instanced grass, moving treetops and a cinematic dawn sky.
 - A fairy-tale castle, a stone arch bridge, an ancient sanctuary, hidden cave and waterfall.
 - A small fairy home and Nitzri, a forest-fairy character.
 - A stream that flows from the waterfall toward the lake.
@@ -36,6 +36,11 @@ The game loads these GLB models at runtime from Mint's public model library:
 - [Stone Arch Bridge](https://mint.gg/free-3d-models/stone-arch-bridge)
 - [Ancient Ruins](https://mint.gg/free-3d-models/ancient-ruins)
 
+Surface textures from Poly Haven (CC0 1.0):
+
+- [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01)
+- [Mossy Rock](https://polyhaven.com/a/mossy_rock)
+
 The model pages identify these assets as CC0 1.0 Universal. Their GLB files include textures. The files are loaded from the model host at runtime, so an internet connection is required while playing. If a model host is unavailable or blocks a request, that model may not appear.
 
 Several models are static meshes. The dragon glides along a flight path but does not have independently rigged wing-flap animation. Nitzri gently floats; her forest-fairy model is static. The code supports embedded GLTF animation clips when a model provides them.
@@ -57,6 +62,7 @@ Then visit `http://localhost:8000`.
 - Space: jump
 - E: interact with nearby characters and landmarks
 - Drag the mouse: rotate the camera
+- Use the sound button in the top-right corner to turn the soft forest ambience on or off.
 
 ## Publishing
 
