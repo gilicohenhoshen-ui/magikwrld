@@ -8,18 +8,19 @@ https://gilicohenhoshen-ui.github.io/magikwrld/
 
 ## Current features
 
-- A denser, varied forest of pines, old oaks, redwoods and glowing fantasy trees.
-- Textured forest floor, instanced grass, gently moving trees and a cinematic dawn sky.
-- A Neuschwanstein-inspired fairy-tale castle, hidden cave, detailed rocky waterfall and mossy stones.
-- A small fairy home beside the trail and Nitzri as a detailed forest fairy model.
+- A dense enchanted forest with pines, old oaks, redwoods and glowing fantasy trees.
+- A textured forest floor, instanced grass, moving treetops and a cinematic dawn sky.
+- A fairy-tale castle, a stone arch bridge, an ancient sanctuary, hidden cave and waterfall.
+- A small fairy home and Nitzri, a forest-fairy character.
+- A stream that flows from the waterfall toward the lake.
 - Third-person movement, running, jumping and mouse camera control.
-- A flying-pose dragon that glides around the forest.
-- A changing mini-map and the story objective: find the last spark.
-- Glowing particles, warm windows, lake ripples and atmospheric lighting.
+- A flying dragon, a changing mini-map and the story objective: find the last spark.
+- Interaction prompts and short dialogue with Nitzri, the dragon, the old bridge and ancient ruins.
+- Glowing particles, lake ripples, warm lights and atmospheric lighting.
 
 ## 3D models and licenses
 
-The game loads CC0 GLB models from Mint's public model library at runtime:
+The game loads these GLB models at runtime from Mint's public model library:
 
 - [Pine Tree](https://mint.gg/free-3d-models/pine-tree)
 - [Old Oak Tree](https://mint.gg/free-3d-models/old-oak-tree)
@@ -32,8 +33,10 @@ The game loads CC0 GLB models from Mint's public model library at runtime:
 - [Rocky Waterfall](https://mint.gg/free-3d-models/rocky-waterfall)
 - [Mossy Boulder](https://mint.gg/free-3d-models/mossy-boulder)
 - [Fairy House](https://mint.gg/free-3d-models/fairy-house)
+- [Stone Arch Bridge](https://mint.gg/free-3d-models/stone-arch-bridge)
+- [Ancient Ruins](https://mint.gg/free-3d-models/ancient-ruins)
 
-Each listed model page identifies the model as CC0 1.0 Universal. The GLB files are loaded from the model host, so an internet connection is required while playing. If the host is unavailable or blocks a request, that model may not appear.
+The model pages identify these assets as CC0 1.0 Universal. Their GLB files include textures. The files are loaded from the model host at runtime, so an internet connection is required while playing. If a model host is unavailable or blocks a request, that model may not appear.
 
 Several models are static meshes. The dragon glides along a flight path but does not have independently rigged wing-flap animation. Nitzri gently floats; her forest-fairy model is static. The code supports embedded GLTF animation clips when a model provides them.
 
@@ -52,6 +55,7 @@ Then visit `http://localhost:8000`.
 - W / A / S / D or arrow keys: move
 - Shift: run
 - Space: jump
+- E: interact with nearby characters and landmarks
 - Drag the mouse: rotate the camera
 
 ## Publishing
