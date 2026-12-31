@@ -74,6 +74,7 @@ header{position:fixed;z-index:5;top:22px;left:26px;right:26px;display:flex;justi
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
 const mount=document.getElementById('game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aab94);scene.fog=new THREE.FogExp2(0x9aab94,0.0053);
@@ -93,6 +94,23 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(500,32,20),skyMaterial);sky.re
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,650);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.domElement.className='webgl';renderer.domElement.setAttribute('aria-label','עולם משחק תלת־ממדי');mount.appendChild(renderer.domElement);
+
+// Real forest light from a Poly Haven CC0 HDRI. It lights the PBR models and
+// reflects naturally on the lake while the custom dawn sky stays visible.
+const environmentGenerator=new THREE.PMREMGenerator(renderer);
+environmentGenerator.compileEquirectangularShader();
+new RGBELoader().load(
+ 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/forest_slope_2k.hdr',
+ texture=>{
+  const environment=environmentGenerator.fromEquirectangular(texture).texture;
+  scene.environment=environment;
+  scene.environmentIntensity=.72;
+  texture.dispose();
+  environmentGenerator.dispose();
+ },
+ undefined,
+ error=>{console.warn('Forest HDRI unavailable; using the realtime light rig.',error);environmentGenerator.dispose()}
+);
 scene.add(new THREE.HemisphereLight(0xc9e7dc,0x293c2c,1.75));
 const sun=new THREE.DirectionalLight(0xffe8c0,2.45);sun.position.set(-55,85,-42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-115;sun.shadow.camera.right=115;sun.shadow.camera.top=115;sun.shadow.camera.bottom=-115;sun.shadow.bias=-.00015;scene.add(sun);
 const forestGlow=new THREE.PointLight(0x76dcb4,42,105);forestGlow.position.set(5,12,-14);scene.add(forestGlow);
