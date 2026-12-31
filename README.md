@@ -16,7 +16,9 @@ https://gilicohenhoshen-ui.github.io/magikwrld/
 - A stream that flows from the waterfall toward the lake, lake ripples and waterfall mist.
 - Third-person movement, running, jumping, mouse camera rotation and scroll-wheel zoom.
 - A flying dragon with animated wing deformation and Nitzri with animated wings.
-- A changing mini-map, a four-step quest tracker and dialogue with nearby characters and landmarks.
+- A changing mini-map with markers for Nitzri, the waterfall, bridge, ruins, castle, house and the final spark.
+- A four-step quest tracker and dialogue with nearby characters and landmarks.
+- A loading-progress indicator for external models, with fallback behavior if an asset is unavailable.
 - An optional forest ambience sound toggle and a discovery chime for the last spark.
 
 ## 3D models and licenses
