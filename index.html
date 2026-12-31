@@ -318,6 +318,38 @@ function fitModelGrounded(source,targetLength){
  model.updateMatrixWorld(true);
  return model;
 }
+function addWingFlapAnimation(root,amplitude=.34,speed=7.5,threshold=.28){
+ const refs=[];
+ root.traverse(object=>{
+  if(!object.isMesh||!object.material)return;
+  const attach=sourceMaterial=>{
+   const materialClone=sourceMaterial.clone(),ref={shader:null};
+   const previousCompile=materialClone.onBeforeCompile;
+   materialClone.onBeforeCompile=(shader,renderer)=>{
+    if(previousCompile)previousCompile(shader,renderer);
+    shader.uniforms.uWingTime={value:0};
+    shader.uniforms.uWingAmplitude={value:amplitude};
+    shader.uniforms.uWingSpeed={value:speed};
+    shader.uniforms.uWingThreshold={value:threshold};
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uWingTime;\nuniform float uWingAmplitude;\nuniform float uWingSpeed;\nuniform float uWingThreshold;');
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      float mwWingSide=sign(position.x);
+      float mwWingSpan=smoothstep(uWingThreshold,.94,abs(position.x));
+      float mwWingTop=smoothstep(-.42,.24,position.y);
+      float mwWingMotion=sin(uWingTime*uWingSpeed)*uWingAmplitude*mwWingSpan*mwWingTop;
+      transformed.y+=abs(position.x)*mwWingMotion;
+      transformed.z+=mwWingSide*abs(position.x)*mwWingMotion*.22;
+    `);
+    ref.shader=shader;
+   };
+   materialClone.customProgramCacheKey=()=>`magic-world-wing-flap-${amplitude}-${speed}-${threshold}`;
+   refs.push(ref);
+   return materialClone;
+  };
+  object.material=Array.isArray(object.material)?object.material.map(attach):attach(object.material);
+ });
+ return refs;
+}
 function addTree(source,x,z,scale,rotation=0){
  if(!source)return;
  const originalBounds=new THREE.Box3().setFromObject(source);
@@ -387,8 +419,12 @@ if(assets.cattails){
 const castleGroup=new THREE.Group();
 if(assets.castle){const castle=fitModelHeight(assets.castle,32);castleGroup.add(castle)}
 castleGroup.position.set(56,groundHeight(56,-64)+.2,-64);castleGroup.rotation.y=-.18;scene.add(castleGroup);
-const dragonRoot=new THREE.Group();
-if(assets.dragon){const d=fitModelLongestSide(assets.dragon,14);dragonRoot.add(d);playEmbeddedAnimations('dragon',d)}
+const dragonRoot=new THREE.Group(),dragonWingRefs=[];
+if(assets.dragon){
+ const d=fitModelLongestSide(assets.dragon,14);
+ dragonRoot.add(d);playEmbeddedAnimations('dragon',d);
+ dragonWingRefs.push(...addWingFlapAnimation(d,.42,7.2,.24));
+}
 dragonRoot.position.set(-14,14,-20);scene.add(dragonRoot);
 const player=new THREE.Group();scene.add(player);player.position.set(0,groundHeight(0,34),34);const avatar=new THREE.Group();player.add(avatar);
 if(assets.mage){const mage=fitModelHeight(assets.mage,2.05);mage.rotation.y=Math.PI;avatar.add(mage);playEmbeddedAnimations('mage',mage)}else{const robe=new THREE.Mesh(new THREE.ConeGeometry(.52,1.5,12),material(0x315747));robe.position.y=.9;avatar.add(robe);const head=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),material(0xd1b18d));head.position.y=1.85;avatar.add(head)}
@@ -398,8 +434,9 @@ function makeNitzri(){
  if(assets.fairy){
   const fairy=fitModelHeight(assets.fairy,1.7);fairy.rotation.y=Math.PI;
   group.add(fairy);
+  const nitzriWingRefs=addWingFlapAnimation(fairy,.24,10,.2);
   const aura=new THREE.PointLight(0x9eeaa8,5.5,12);aura.position.set(0,1.1,.2);group.add(aura);
-  return {group,wings:[]};
+  return {group,wings:[],wingRefs:nitzriWingRefs};
  }
  const leafMat=new THREE.MeshStandardMaterial({color:0x9dcf91,roughness:.48,emissive:0x285f3d,emissiveIntensity:.45});const body=new THREE.Mesh(new THREE.SphereGeometry(.32,20,16),leafMat);body.scale.set(.76,1.2,.7);body.position.y=1.1;group.add(body);const face=new THREE.Mesh(new THREE.SphereGeometry(.22,18,14),material(0xe0d6b1));face.position.set(0,1.23,-.19);group.add(face);const eyeMat=new THREE.MeshBasicMaterial({color:0x263d2c});for(const s of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),eyeMat);eye.position.set(s*.08,1.26,-.39);group.add(eye)}const wings=[];for(const s of [-1,1]){const pivot=new THREE.Group();pivot.position.set(s*.2,1.35,.08);const shape=new THREE.Shape();shape.moveTo(0,0);shape.quadraticCurveTo(s*.7,1.4,s*1.65,1.05);shape.quadraticCurveTo(s*1.2,.18,s*.22,-.42);shape.quadraticCurveTo(0,-.2,0,0);const wing=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshPhysicalMaterial({color:0x9be3ab,transparent:true,opacity:.78,side:THREE.DoubleSide,roughness:.25,metalness:.08,emissive:0x276d42,emissiveIntensity:.6}));pivot.add(wing);group.add(pivot);wings.push({pivot,side:s})}const glow=new THREE.PointLight(0x9be7a8,5,10);glow.position.y=1.2;group.add(glow);return {group,wings}}
 const nitzri=makeNitzri();nitzri.group.position.set(7,groundHeight(7,-4)+.85,-4);scene.add(nitzri.group);
@@ -612,6 +649,8 @@ function animate(){
  interactHint.style.opacity=(nearNitzri||nearHouse||nearSpark||nearDragon||nearBridge||nearRuins)?1:0;
  windTrees.forEach(o=>{o.root.rotation.z=Math.sin(t*.65+o.phase)*.014;o.root.rotation.x=Math.cos(t*.55+o.phase)*.011});
  windPlants.forEach(o=>{o.root.rotation.z=Math.sin(t*1.1+o.phase)*.018;o.root.rotation.x=Math.cos(t*.9+o.phase)*.012});
+ dragonWingRefs.forEach(ref=>{if(ref.shader&&ref.shader.uniforms.uWingTime)ref.shader.uniforms.uWingTime.value=t});
+ (nitzri.wingRefs||[]).forEach(ref=>{if(ref.shader&&ref.shader.uniforms.uWingTime)ref.shader.uniforms.uWingTime.value=t});
  animationMixers.forEach(mixer=>mixer.update(dt));
  for(let i=0;i<ripples.length;i++){ripples[i].scale.setScalar(1+((t*.08+i*.2)%1)*.6);ripples[i].material.opacity=.17-((t*.08+i*.2)%1)*.14}
  const lakePositions=lake.geometry.attributes.position;
