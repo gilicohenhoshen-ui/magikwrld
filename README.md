@@ -8,16 +8,16 @@ https://gilicohenhoshen-ui.github.io/magikwrld/
 
 ## Current features
 
-- A dense enchanted forest with pines, old oaks, redwoods, glowing fantasy trees, ferns and reeds.
+- A dense forest built from complete forest-clearing environment models, plus pines, old oaks, redwoods, ferns and reeds.
 - A textured forest floor with CC0 PBR maps, instanced grass and moving foliage.
 - A real forest HDRI used for image-based lighting and reflections, plus a custom dawn sky.
-- A fairy-tale castle, stone arch bridge, ancient sanctuary, hidden cave and rocky waterfall.
+- Forest-covered mountain backdrops, a fairy-tale castle, stone arch bridge, ancient sanctuary, realistic rocky cave entrance and rocky waterfall.
 - A small fairy home and Nitzri, a forest-fairy character who roams her own grove.
 - A stream that flows from the waterfall toward the lake, lake ripples and waterfall mist.
 - Third-person movement, running, jumping, mouse camera rotation and scroll-wheel zoom.
 - A flying dragon with animated wing deformation and Nitzri with animated wings.
 - A changing mini-map with markers for Nitzri, the waterfall, bridge, ruins, castle, house and the final spark.
-- A four-step quest tracker and dialogue with nearby characters and landmarks.
+- A five-step quest tracker with saved progress and dialogue with nearby characters and landmarks.
 - A loading-progress indicator for external models, with fallback behavior if an asset is unavailable.
 - An optional forest ambience sound toggle and a discovery chime for the last spark.
 
@@ -40,6 +40,9 @@ The game loads these GLB models at runtime from Mint's public model library:
 - [Ancient Ruins](https://mint.gg/free-3d-models/ancient-ruins)
 - [Fern Bush](https://mint.gg/free-3d-models/fern-bush)
 - [Cattail Reeds Clump](https://mint.gg/free-3d-models/cattail-reeds-clump)
+- [Forest Clearing With Trees](https://mint.gg/free-3d-models/forest-clearing-with-trees)
+- [Forest Covered Mountain](https://mint.gg/free-3d-models/forest-covered-mountain)
+- [Rocky Cave Entrance](https://mint.gg/free-3d-models/rocky-cave-entrance)
 
 The model pages identify these assets as CC0 1.0 Universal. The GLB files are loaded from the model host, so an internet connection is required while playing. If a model host is unavailable or blocks a request, that model may not appear.
 
