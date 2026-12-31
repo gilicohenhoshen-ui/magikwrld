@@ -253,7 +253,13 @@ const streamMaterial=new THREE.MeshPhysicalMaterial({map:streamTexture,color:0x8
 const streamMesh=new THREE.Mesh(streamGeometry,streamMaterial);scene.add(streamMesh);
 
 function seeded(n){const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)}
-const loader=new GLTFLoader();
+const assetManager=new THREE.LoadingManager();
+assetManager.onProgress=(url,loaded,total)=>{
+ const pct=total?Math.round(loaded/total*100):0;
+ document.getElementById('loadingTag').textContent='טוען את עולם הקסם… '+pct+'%';
+};
+assetManager.onError=url=>console.warn('Could not load external asset:',url);
+const loader=new GLTFLoader(assetManager);
 const assetURLs={
  pine:'https://mint.gg/free-3d-models/download/pine-tree.glb',
  oak:'https://mint.gg/free-3d-models/download/old-oak-tree.glb',
@@ -286,7 +292,10 @@ const failedKeys=Object.entries(assetURLs).filter(([k])=>!assets[k]).map(([k])=>
 const modelTotal=Object.keys(assetURLs).length;
 document.getElementById('loadingTag').textContent=loadedCount===modelTotal?'המודלים נטענו — העולם מוכן':('נטענו '+loadedCount+' מתוך '+modelTotal+' מודלים');
 document.getElementById('begin').disabled=false;document.getElementById('begin').textContent='כניסה לעולם הקסום ✨';
-if(loadedCount<modelTotal)document.getElementById('assetNote').textContent='חלק מהמודלים לא נטענו. בדקו את החיבור לאינטרנט ורעננו את העמוד.';
+if(loadedCount<modelTotal){
+ document.getElementById('assetNote').textContent='חלק מהמודלים לא נטענו. בדקו את החיבור לאינטרנט ורעננו את העמוד.';
+ console.warn('Magic World models not loaded:',failedKeys);
+}
 const windTrees=[];
 function prepareModel(source){
  const model=source.clone(true);
@@ -451,7 +460,7 @@ function makeNitzri(){
  const group=new THREE.Group();
  if(assets.fairy){
   const fairy=fitModelHeight(assets.fairy,1.7);fairy.rotation.y=Math.PI;
-  group.add(fairy);
+  group.add(fairy);playEmbeddedAnimations('fairy',fairy);
   const nitzriWingRefs=addWingFlapAnimation(fairy,.24,10,.2);
   const aura=new THREE.PointLight(0x9eeaa8,5.5,12);aura.position.set(0,1.1,.2);group.add(aura);
   return {group,wings:[],wingRefs:nitzriWingRefs};
