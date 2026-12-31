@@ -289,12 +289,25 @@ const assetURLs={
 const assets={},assetClips={},animationMixers=[];
 const loadAsset=(key,url)=>new Promise((resolve,reject)=>{loader.load(url,g=>{assets[key]=g.scene;assetClips[key]=g.animations||[];resolve(g.scene)},undefined,e=>reject(e))});
 const loadResults=await Promise.allSettled(Object.entries(assetURLs).map(([k,u])=>loadAsset(k,u)));
-function playEmbeddedAnimations(key,model){
+function playEmbeddedAnimations(key,model,preferred=/idle|stand/i){
  const clips=assetClips[key]||[];
- if(!clips.length)return;
+ if(!clips.length)return null;
  const mixer=new THREE.AnimationMixer(model);
- clips.forEach((clip,index)=>mixer.clipAction(clip).reset().play());
+ const controller={mixer,actions:clips.map(clip=>({clip,action:mixer.clipAction(clip)})),current:null};
  animationMixers.push(mixer);
+ setEmbeddedAnimation(controller,preferred);
+ return controller;
+}
+function setEmbeddedAnimation(controller,pattern){
+ if(!controller)return;
+ const target=controller.actions.find(item=>pattern.test(item.clip.name||''));
+ if(!target||controller.current===target)return;
+ target.action.reset().fadeIn(.22).play();
+ if(controller.current)controller.current.action.fadeOut(.22);
+ controller.current=target;
+}
+function hasEmbeddedAnimation(controller,pattern){
+ return !!controller&&controller.actions.some(item=>pattern.test(item.clip.name||''));
 }
 const loadedCount=loadResults.filter(r=>r.status==='fulfilled').length;
 const failedKeys=Object.entries(assetURLs).filter(([k])=>!assets[k]).map(([k])=>k);
@@ -456,23 +469,27 @@ const castleGroup=new THREE.Group();
 if(assets.castle){const castle=fitModelHeight(assets.castle,32);castleGroup.add(castle)}
 castleGroup.position.set(56,groundHeight(56,-64)+.2,-64);castleGroup.rotation.y=-.18;scene.add(castleGroup);
 const dragonRoot=new THREE.Group(),dragonWingRefs=[];
+let dragonAnimation=null;
 if(assets.dragon){
  const d=fitModelLongestSide(assets.dragon,14);
- dragonRoot.add(d);playEmbeddedAnimations('dragon',d);
- dragonWingRefs.push(...addWingFlapAnimation(d,.42,7.2,.24));
+ dragonRoot.add(d);
+ dragonAnimation=playEmbeddedAnimations('dragon',d,/fly|flight/i);
+ if(!hasEmbeddedAnimation(dragonAnimation,/fly|flight|wing|flap/i))dragonWingRefs.push(...addWingFlapAnimation(d,.42,7.2,.24));
 }
 dragonRoot.position.set(-14,14,-20);scene.add(dragonRoot);
 const player=new THREE.Group();scene.add(player);player.position.set(0,groundHeight(0,34),34);const avatar=new THREE.Group();player.add(avatar);
-if(assets.mage){const mage=fitModelHeight(assets.mage,2.05);mage.rotation.y=Math.PI;avatar.add(mage);playEmbeddedAnimations('mage',mage)}else{const robe=new THREE.Mesh(new THREE.ConeGeometry(.52,1.5,12),material(0x315747));robe.position.y=.9;avatar.add(robe);const head=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),material(0xd1b18d));head.position.y=1.85;avatar.add(head)}
+let playerAnimation=null;
+if(assets.mage){const mage=fitModelHeight(assets.mage,2.05);mage.rotation.y=Math.PI;avatar.add(mage);playerAnimation=playEmbeddedAnimations('mage',mage,/idle|stand/i)}else{const robe=new THREE.Mesh(new THREE.ConeGeometry(.52,1.5,12),material(0x315747));robe.position.y=.9;avatar.add(robe);const head=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),material(0xd1b18d));head.position.y=1.85;avatar.add(head)}
 const playerGlow=new THREE.PointLight(0x9cddb3,1.6,5);playerGlow.position.y=1.5;player.add(playerGlow);
 function makeNitzri(){
  const group=new THREE.Group();
  if(assets.fairy){
   const fairy=fitModelHeight(assets.fairy,1.7);fairy.rotation.y=Math.PI;
-  group.add(fairy);playEmbeddedAnimations('fairy',fairy);
-  const nitzriWingRefs=addWingFlapAnimation(fairy,.24,10,.2);
+  group.add(fairy);
+  const nitzriAnimation=playEmbeddedAnimations('fairy',fairy,/idle|hover|fly/i);
+  const nitzriWingRefs=hasEmbeddedAnimation(nitzriAnimation,/fly|wing|flap/i)?[]:addWingFlapAnimation(fairy,.24,10,.2);
   const aura=new THREE.PointLight(0x9eeaa8,5.5,12);aura.position.set(0,1.1,.2);group.add(aura);
-  return {group,wings:[],wingRefs:nitzriWingRefs};
+  return {group,wings:[],wingRefs:nitzriWingRefs,animation:nitzriAnimation};
  }
  const leafMat=new THREE.MeshStandardMaterial({color:0x9dcf91,roughness:.48,emissive:0x285f3d,emissiveIntensity:.45});const body=new THREE.Mesh(new THREE.SphereGeometry(.32,20,16),leafMat);body.scale.set(.76,1.2,.7);body.position.y=1.1;group.add(body);const face=new THREE.Mesh(new THREE.SphereGeometry(.22,18,14),material(0xe0d6b1));face.position.set(0,1.23,-.19);group.add(face);const eyeMat=new THREE.MeshBasicMaterial({color:0x263d2c});for(const s of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),eyeMat);eye.position.set(s*.08,1.26,-.39);group.add(eye)}const wings=[];for(const s of [-1,1]){const pivot=new THREE.Group();pivot.position.set(s*.2,1.35,.08);const shape=new THREE.Shape();shape.moveTo(0,0);shape.quadraticCurveTo(s*.7,1.4,s*1.65,1.05);shape.quadraticCurveTo(s*1.2,.18,s*.22,-.42);shape.quadraticCurveTo(0,-.2,0,0);const wing=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshPhysicalMaterial({color:0x9be3ab,transparent:true,opacity:.78,side:THREE.DoubleSide,roughness:.25,metalness:.08,emissive:0x276d42,emissiveIntensity:.6}));pivot.add(wing);group.add(pivot);wings.push({pivot,side:s})}const glow=new THREE.PointLight(0x9be7a8,5,10);glow.position.y=1.2;group.add(glow);return {group,wings}}
 const nitzri=makeNitzri();nitzri.group.position.set(7,groundHeight(7,-4)+.85,-4);scene.add(nitzri.group);
@@ -676,6 +693,12 @@ function animate(){
  const forward=(keys['w']||keys['arrowup']?1:0)-(keys['s']||keys['arrowdown']?1:0),side=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0),moving=forward!==0||side!==0;
  if(moving){const len=Math.hypot(forward,side),f=forward/len,s=side/len,dx=Math.sin(yaw)*f+Math.cos(yaw)*s,dz=-Math.cos(yaw)*f+Math.sin(yaw)*s,speed=keys['shift']?9.3:5.1;player.position.x+=dx*speed*dt;player.position.z+=dz*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-100,100);player.position.z=THREE.MathUtils.clamp(player.position.z,-100,95);avatar.rotation.y=Math.atan2(dx,dz)-Math.PI;walking+=dt*speed;avatar.position.y=Math.abs(Math.sin(walking*2.4))*.045;avatar.rotation.z=Math.sin(walking*1.2)*.018}else{avatar.position.y=Math.sin(t*1.6)*.018;avatar.rotation.z=Math.sin(t*.8)*.008}
  const floor=groundHeight(player.position.x,player.position.z);if((keys[' ']||keys['space'])&&onGround){vy=7.7;onGround=false}vy-=18*dt;player.position.y+=vy*dt;if(player.position.y<=floor){player.position.y=floor;vy=0;onGround=true}if(!moving)player.position.y=THREE.MathUtils.lerp(player.position.y,floor,Math.min(1,dt*8));
+ if(!onGround)setEmbeddedAnimation(playerAnimation,/jump|fall|air/i);
+ else if(moving&&keys['shift'])setEmbeddedAnimation(playerAnimation,/run|sprint/i);
+ else if(moving)setEmbeddedAnimation(playerAnimation,/walk|move/i);
+ else setEmbeddedAnimation(playerAnimation,/idle|stand/i);
+ setEmbeddedAnimation(dragonAnimation,/fly|flight/i);
+ setEmbeddedAnimation(nitzri.animation,/idle|hover|fly/i);
  const follow=new THREE.Vector3(player.position.x+Math.sin(yaw)*cameraDistance,player.position.y+5.6+pitch*5+(cameraDistance-10)*.16,player.position.z+Math.cos(yaw)*cameraDistance);camera.position.lerp(follow,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1.15,player.position.z);
  dragonRoot.position.x=-14+Math.sin(t*.18)*16;dragonRoot.position.z=-20+Math.cos(t*.18)*13;dragonRoot.position.y=14+Math.sin(t*1.05)*1.5;dragonRoot.rotation.y=Math.PI*.5+Math.sin(t*.18+.8)*.24;dragonRoot.rotation.z=Math.sin(t*.36)*.055;
  nitzri.group.position.x=7+Math.sin(t*.38)*2.1;nitzri.group.position.z=-4+Math.cos(t*.31)*1.7;nitzri.group.position.y=groundHeight(nitzri.group.position.x,nitzri.group.position.z)+.85+Math.sin(t*2.3)*.28;nitzri.group.rotation.y=Math.PI+Math.sin(t*.55)*.24;nitzri.wings.forEach(({pivot,side})=>pivot.rotation.z=side*(.18+Math.sin(t*7)*.48));
