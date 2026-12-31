@@ -13,6 +13,8 @@
 header{position:fixed;z-index:5;top:22px;left:26px;right:26px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 .brand{direction:ltr;text-shadow:0 3px 20px #000;pointer-events:auto}.brand strong{display:block;font:clamp(25px,4vw,39px) Marcellus,serif;letter-spacing:4px;color:#f0dfad}.brand small{display:block;font-size:10px;letter-spacing:4px;color:#bfd0b1;margin-top:1px}
 .chapter{pointer-events:auto;padding:10px 16px;border:1px solid var(--line);border-radius:30px;background:rgba(7,20,17,.52);backdrop-filter:blur(14px);font-size:12px;color:#e8dfbd;box-shadow:0 8px 28px #0003}
+#soundToggle{pointer-events:auto;border:1px solid var(--line);border-radius:30px;padding:9px 13px;background:rgba(7,20,17,.58);color:#e8dfbd;font:11px Heebo;cursor:pointer;backdrop-filter:blur(14px)}
+#soundToggle[aria-pressed="true"]{color:#f3dd9d;border-color:#e7d39a99}
 #hud{position:fixed;z-index:5;left:20px;bottom:20px;display:flex;gap:10px;align-items:flex-end}
 .glass{background:var(--glass);border:1px solid var(--line);border-radius:17px;backdrop-filter:blur(16px);box-shadow:0 15px 50px #0005}
 #mapPanel{width:195px;padding:12px}#mapTitle{font-size:11px;color:var(--gold);letter-spacing:1px;margin-bottom:8px}
@@ -37,12 +39,12 @@ header{position:fixed;z-index:5;top:22px;left:26px;right:26px;display:flex;justi
 #begin{position:relative;border:1px solid #f0dfa4;background:linear-gradient(120deg,#a88a4b,#e8d69d);color:#17251b;padding:13px 30px;border-radius:30px;font:800 15px Heebo;cursor:pointer;box-shadow:0 8px 25px #bd9b4d55;transition:.2s}
 #begin:hover{transform:translateY(-2px);filter:brightness(1.08)}#begin:disabled{opacity:.55;cursor:wait;transform:none}
 #assetNote{font-size:10px;color:#9fb39f;margin-top:15px}
-@media(max-width:680px){header{top:12px;left:13px;right:13px}.chapter{display:none}#hud{left:10px;bottom:10px}#mapPanel{width:150px;padding:9px}#map{width:130px;height:100px}#controls{display:none}#objective{right:10px;bottom:10px;width:160px;padding:11px}#objective .title{font-size:15px}#objective p{font-size:10px}#mapLegend{font-size:9px}}
+@media(max-width:680px){header{top:12px;left:13px;right:13px}.chapter{display:none}#soundToggle{font-size:10px;padding:8px 10px}#hud{left:10px;bottom:10px}#mapPanel{width:150px;padding:9px}#map{width:130px;height:100px}#controls{display:none}#objective{right:10px;bottom:10px;width:160px;padding:11px}#objective .title{font-size:15px}#objective p{font-size:10px}#mapLegend{font-size:9px}}
 </style>
 </head>
 <body>
 <div id="game"></div><div class="grain"></div><div class="vignette"></div>
-<header><div class="brand"><strong>MAGIC WORLD</strong><small>THE LAST SPARK</small></div><div class="chapter">✦ פרק ראשון · היער המתעורר</div></header>
+<header><div class="brand"><strong>MAGIC WORLD</strong><small>THE LAST SPARK</small></div><div style="display:flex;gap:8px;align-items:center"><button id="soundToggle" type="button" aria-pressed="false">♫ צלילי היער: כבוי</button><div class="chapter">✦ פרק ראשון · היער המתעורר</div></div></header>
 <div id="hud">
  <div class="glass" id="mapPanel"><div id="mapTitle">מפת העולם הקסום</div><canvas id="map" width="338" height="264"></canvas><div id="mapLegend">● את/ה　✦ הניצוץ　⌂ הטירה</div></div>
  <div class="glass" id="controls"><b>המסע שלך</b><br><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> או החצים — תנועה<br><span class="key">Shift</span> — ריצה　<span class="key">רווח</span> — קפיצה<br><span class="key">E</span> — לדבר או לחקור<br>גרירת העכבר — סיבוב המצלמה</div>
@@ -185,7 +187,25 @@ const streamGeometry=new THREE.BufferGeometry();
 streamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamVertices,3));
 streamGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(streamUvs,2));
 streamGeometry.setIndex(streamIndices);streamGeometry.computeVertexNormals();
-const streamMaterial=new THREE.MeshPhysicalMaterial({color:0x63b6bb,roughness:.14,metalness:.12,transparent:true,opacity:.78,clearcoat:1,side:THREE.DoubleSide});
+const streamCanvas=document.createElement('canvas');streamCanvas.width=256;streamCanvas.height=512;
+const streamCtx=streamCanvas.getContext('2d');
+const streamGradient=streamCtx.createLinearGradient(0,0,256,0);
+streamGradient.addColorStop(0,'#276a70');streamGradient.addColorStop(.5,'#78c5c3');streamGradient.addColorStop(1,'#276a70');
+streamCtx.fillStyle=streamGradient;streamCtx.fillRect(0,0,256,512);
+for(let i=0;i<170;i++){
+ const x=Math.random()*256,y=Math.random()*512;
+ streamCtx.strokeStyle=i%3===0?'rgba(220,255,242,.34)':'rgba(13,70,75,.22)';
+ streamCtx.lineWidth=.7+Math.random()*2;
+ streamCtx.beginPath();streamCtx.moveTo(x,y);
+ streamCtx.bezierCurveTo(x-14,y+12,x+17,y+26,x+Math.random()*8,y+40+Math.random()*35);
+ streamCtx.stroke();
+}
+const streamTexture=new THREE.CanvasTexture(streamCanvas);
+streamTexture.colorSpace=THREE.SRGBColorSpace;
+streamTexture.wrapS=streamTexture.wrapT=THREE.RepeatWrapping;
+streamTexture.repeat.set(1,1.7);
+streamTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+const streamMaterial=new THREE.MeshPhysicalMaterial({map:streamTexture,color:0x89c4c4,roughness:.13,metalness:.08,transparent:true,opacity:.84,clearcoat:1,side:THREE.DoubleSide});
 const streamMesh=new THREE.Mesh(streamGeometry,streamMaterial);scene.add(streamMesh);
 
 function seeded(n){const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)}
@@ -254,6 +274,22 @@ function fitModelLongestSide(source,targetLength){
  model.updateMatrixWorld(true);
  return model;
 }
+function fitModelGrounded(source,targetLength){
+ const model=prepareModel(source);
+ model.updateMatrixWorld(true);
+ let bounds=new THREE.Box3().setFromObject(model);
+ const size=bounds.getSize(new THREE.Vector3());
+ const longest=Math.max(size.x,size.y,size.z,.001);
+ model.scale.multiplyScalar(targetLength/longest);
+ model.updateMatrixWorld(true);
+ bounds.setFromObject(model);
+ const center=bounds.getCenter(new THREE.Vector3());
+ model.position.x-=center.x;
+ model.position.z-=center.z;
+ model.position.y-=bounds.min.y;
+ model.updateMatrixWorld(true);
+ return model;
+}
 function addTree(source,x,z,scale,rotation=0){
  if(!source)return;
  const originalBounds=new THREE.Box3().setFromObject(source);
@@ -310,16 +346,16 @@ const nitzri=makeNitzri();nitzri.group.position.set(7,groundHeight(7,-4)+.85,-4)
 // A real stone crossing and an old sanctuary give the trail meaningful landmarks.
 const bridgeGroup=new THREE.Group();
 if(assets.stoneBridge){
- const bridgeModel=fitModelLongestSide(assets.stoneBridge,15.2);
+ const bridgeModel=fitModelGrounded(assets.stoneBridge,15.2);
  bridgeGroup.add(bridgeModel);
 }
-bridgeGroup.position.set(34,groundHeight(34,-29)+.55,-29);
+bridgeGroup.position.set(34,groundHeight(34,-29)+.08,-29);
 bridgeGroup.rotation.y=-.52;
 scene.add(bridgeGroup);
 
 const ruinsGroup=new THREE.Group();
 if(assets.ancientRuins){
- const ruinsModel=fitModelLongestSide(assets.ancientRuins,15.5);
+ const ruinsModel=fitModelGrounded(assets.ancientRuins,15.5);
  ruinsGroup.add(ruinsModel);
 }
 ruinsGroup.position.set(-66,groundHeight(-66,-35)+.12,-35);
@@ -388,6 +424,31 @@ renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.cli
 renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
 renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.004;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.002,-.12,.62);lastX=e.clientX;lastY=e.clientY});
 const toast=document.getElementById('toast');function showToast(message){toast.textContent=message;toast.style.opacity=1;clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toast.style.opacity=0,2800)}
+let audioContext=null,ambienceSource=null,ambienceGain=null,ambienceEnabled=false;
+function setAmbience(enabled){
+ const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+ if(enabled){
+  if(!AudioContextClass){showToast('צלילי היער אינם נתמכים בדפדפן הזה.');return}
+  if(!audioContext){
+   audioContext=new AudioContextClass();
+   const buffer=audioContext.createBuffer(1,audioContext.sampleRate*3,audioContext.sampleRate);
+   const channel=buffer.getChannelData(0);
+   for(let i=0;i<channel.length;i++)channel[i]=(Math.random()*2-1)*.45;
+   ambienceSource=audioContext.createBufferSource();ambienceSource.buffer=buffer;ambienceSource.loop=true;
+   const filter=audioContext.createBiquadFilter();filter.type='lowpass';filter.frequency.value=360;filter.Q.value=.5;
+   ambienceGain=audioContext.createGain();ambienceGain.gain.value=0;
+   ambienceSource.connect(filter);filter.connect(ambienceGain);ambienceGain.connect(audioContext.destination);ambienceSource.start();
+   const lowTone=audioContext.createOscillator(),lowGain=audioContext.createGain();
+   lowTone.type='sine';lowTone.frequency.value=82;lowGain.gain.value=.008;lowTone.connect(lowGain);lowGain.connect(audioContext.destination);lowTone.start();
+  }
+  audioContext.resume();ambienceGain.gain.cancelScheduledValues(audioContext.currentTime);ambienceGain.gain.setTargetAtTime(.055,audioContext.currentTime,.8);
+  ambienceEnabled=true;
+ }else if(audioContext&&ambienceGain){
+  ambienceGain.gain.cancelScheduledValues(audioContext.currentTime);ambienceGain.gain.setTargetAtTime(0,audioContext.currentTime,.5);ambienceEnabled=false;
+ }
+ const button=document.getElementById('soundToggle');button.setAttribute('aria-pressed',String(ambienceEnabled));button.textContent=ambienceEnabled?'♫ צלילי היער: פעילים':'♫ צלילי היער: כבוי';
+}
+document.getElementById('soundToggle').addEventListener('click',()=>setAmbience(!ambienceEnabled));
 const dialogue=document.getElementById('dialogue'),dialogueName=document.getElementById('dialogueName'),dialogueText=document.getElementById('dialogueText'),interactHint=document.getElementById('interactHint');
 let dialogueTimer=null;
 function showDialogue(name,message){dialogueName.textContent=name;dialogueText.textContent=message;dialogue.style.opacity=1;clearTimeout(dialogueTimer);dialogueTimer=setTimeout(()=>dialogue.style.opacity=0,5200)}
@@ -410,7 +471,7 @@ function interact(){
   document.querySelector('#objective p').textContent='ניצרי סיפרה שהניצוץ האחרון נמצא ליד המערה.';
  }else if(toHouse<9){
   showDialogue('בית הפיות','חלון קטן מאיר מתוך גזע העץ. הבית הזה שומר על שביל סודי.');
- }else if(toDragon<13){
+ }else if(toDragon<20){
   showDialogue('הדרקון','ניצרי מחכה במעבה היער. חצו את הגשר ופנו אל האור הירוק שמעבר לאגם.');
  }else if(toBridge<11){
   showDialogue('גשר האבן','הגשר העתיק מחבר בין שביל היער לדרך שמובילה אל המערה.');
@@ -430,6 +491,7 @@ function drawMap(){
  ctx.clearRect(0,0,338,264);ctx.fillStyle='#102d22';ctx.fillRect(0,0,338,264);ctx.fillStyle='#183d2e';ctx.beginPath();ctx.ellipse(169,132,155,116,0,0,Math.PI*2);ctx.fill();
  ctx.strokeStyle='#917f59';ctx.lineWidth=13;ctx.lineCap='round';ctx.beginPath();for(let i=0;i<pathPoints.length;i++){const p=mapPoint(pathPoints[i].x,pathPoints[i].z);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)}ctx.stroke();
  const lp=mapPoint(28,-15);ctx.fillStyle='#2d7c81';ctx.beginPath();ctx.ellipse(lp.x,lp.y,36,26,-.3,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#99ded0';ctx.lineWidth=2;ctx.stroke();
+ ctx.strokeStyle='#5bb5b6';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();for(let i=0;i<streamPoints.length;i++){const p=mapPoint(streamPoints[i].x,streamPoints[i].z);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)}ctx.stroke();
  const cp=mapPoint(56,-64);ctx.fillStyle='#b9a77a';ctx.font='bold 20px sans-serif';ctx.fillText('⌂',cp.x-7,cp.y+7);
  const bp=mapPoint(34,-29);ctx.fillStyle='#d0d4ce';ctx.font='bold 18px sans-serif';ctx.fillText('⌒',bp.x-7,bp.y+7);
  const rp=mapPoint(-66,-35);ctx.fillStyle='#d5c4a1';ctx.font='bold 18px sans-serif';ctx.fillText('✥',rp.x-7,rp.y+7);
@@ -447,7 +509,7 @@ function animate(){
  dragonRoot.position.x=-14+Math.sin(t*.18)*16;dragonRoot.position.z=-20+Math.cos(t*.18)*13;dragonRoot.position.y=14+Math.sin(t*1.05)*1.5;dragonRoot.rotation.y=Math.PI*.5+Math.sin(t*.18+.8)*.24;dragonRoot.rotation.z=Math.sin(t*.36)*.055;
  nitzri.group.position.x=player.position.x+5+Math.sin(t*.65)*.9;nitzri.group.position.z=player.position.z-5+Math.cos(t*.5)*.8;nitzri.group.position.y=groundHeight(nitzri.group.position.x,nitzri.group.position.z)+.85+Math.sin(t*2.3)*.28;nitzri.group.rotation.y=Math.PI+Math.sin(t*.55)*.24;nitzri.wings.forEach(({pivot,side})=>pivot.rotation.z=side*(.18+Math.sin(t*7)*.48));
  const nearNitzri=player.position.distanceTo(nitzri.group.position)<8,nearHouse=fairyHouseObject&&player.position.distanceTo(fairyHouseObject.position)<9,nearSpark=!foundSpark&&player.position.distanceTo(spark.position)<9;
- const nearDragon=player.position.distanceTo(dragonRoot.position)<13;
+ const nearDragon=player.position.distanceTo(dragonRoot.position)<20;
  const nearBridge=player.position.distanceTo(bridgeGroup.position)<11;
  const nearRuins=player.position.distanceTo(ruinsGroup.position)<13;
  interactHint.textContent=nearNitzri?'E — לדבר עם ניצרי':nearHouse?'E — לבדוק את בית הפיות':nearDragon?'E — לדבר עם הדרקון':nearBridge?'E — לבדוק את גשר האבן':nearRuins?'E — לחקור את המקדש':nearSpark?'E — להתקרב אל הניצוץ':'E — לדבר או לחקור';
@@ -463,7 +525,8 @@ function animate(){
  lakePositions.needsUpdate=true;lake.geometry.computeVertexNormals();
  particleField.rotation.y=t*.012;spark.rotation.y=t*.65;spark.rotation.x=Math.sin(t*.7)*.12;spark.position.y=4.5+Math.sin(t*1.8)*.42;spark.children.forEach((o,i)=>{if(i>0)o.rotation.z=t*(i%2?-.42:.3)});
  forestGlow.intensity=31+Math.sin(t*1.7)*7;lakeGlow.intensity=22+Math.sin(t*1.2)*5;
- streamMaterial.opacity=.73+Math.sin(t*1.9)*.055;
+ streamMaterial.opacity=.79+Math.sin(t*1.9)*.045;
+ streamTexture.offset.y-=dt*.12;
  const streamPositions=streamGeometry.attributes.position;
  for(let i=0;i<streamPositions.count;i++){
   const x=streamVertices[i*3],z=streamVertices[i*3+2];
