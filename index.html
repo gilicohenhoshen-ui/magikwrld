@@ -53,7 +53,7 @@ header{position:fixed;z-index:5;top:22px;left:26px;right:26px;display:flex;justi
  <div class="glass" id="mapPanel"><div id="mapTitle">מפת העולם הקסום</div><canvas id="map" width="338" height="264"></canvas><div id="mapLegend">● את/ה　✦ הניצוץ　⌂ מקומות חשובים</div></div>
  <div class="glass" id="controls"><b>המסע שלך</b><br><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> או החצים — תנועה<br><span class="key">Shift</span> — ריצה　<span class="key">רווח</span> — קפיצה<br><span class="key">E</span> — לדבר או לחקור<br>גרירת העכבר — סיבוב · גלגלת — זום</div>
 </div>
-<div class="glass" id="objective"><div class="eyebrow">המשימה שלך</div><div class="title">מצאו את ניצרי</div><p>התחילו בשיחה עם שומרת היער, ואז המשיכו בשביל אל הגשר העתיק.</p><div id="questProgress"><span id="questCount">0 / 4</span><span id="questLabel">גילויים במסע</span></div><div id="questTrack"><i></i></div></div>
+<div class="glass" id="objective"><div class="eyebrow">המשימה שלך</div><div class="title">מצאו את ניצרי</div><p>התחילו בשיחה עם שומרת היער, ואז המשיכו בשביל אל הגשר העתיק.</p><div id="questProgress"><span id="questCount">0 / 5</span><span id="questLabel">גילויים במסע</span></div><div id="questTrack"><i></i></div></div>
 <div id="loadingTag">טוען את עולם הקסם…</div><div id="toast"></div>
 <div id="interactHint">E — לדבר עם ניצרי</div>
 <div id="dialogue"><strong id="dialogueName">ניצרי</strong><span id="dialogueText"></span></div>
@@ -623,7 +623,30 @@ let dialogueTimer=null;
 function showDialogue(name,message){dialogueName.textContent=name;dialogueText.textContent=message;dialogue.style.opacity=1;clearTimeout(dialogueTimer);dialogueTimer=setTimeout(()=>dialogue.style.opacity=0,5200)}
 let conversationStep=0;
 const questFlags={nitzri:false,bridge:false,ruins:false,dragon:false,spark:false};
+const questStorageKey='magic-world-last-spark-save-v1';
+function saveQuestProgress(){
+ try{
+  localStorage.setItem(questStorageKey,JSON.stringify({
+   version:1,flags:questFlags,foundSpark,updatedAt:Date.now()
+  }));
+ }catch(error){console.warn('Quest progress could not be saved in this browser.',error)}
+}
+function loadQuestProgress(){
+ try{
+  const raw=localStorage.getItem(questStorageKey);
+  if(!raw)return;
+  const saved=JSON.parse(raw);
+  if(!saved||saved.version!==1||!saved.flags)return;
+  for(const key of Object.keys(questFlags)){
+   questFlags[key]=saved.flags[key]===true;
+  }
+  foundSpark=saved.foundSpark===true||questFlags.spark;
+  if(foundSpark){spark.visible=false;sparkLight.intensity=0}
+ }catch(error){console.warn('Saved quest progress could not be read.',error)}
+}
+loadQuestProgress();
 function refreshQuest(){
+ saveQuestProgress();
  const count=Object.values(questFlags).filter(Boolean).length;
  document.getElementById('questCount').textContent=count+' / 5';
  document.querySelector('#questTrack i').style.width=(count/5*100)+'%';
