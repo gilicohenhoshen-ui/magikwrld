@@ -80,7 +80,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
 const mount=document.getElementById('game');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aab94);scene.fog=new THREE.FogExp2(0x9aab94,0.0053);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aab94);scene.fog=new THREE.FogExp2(0x9aab94,0.0047);
 // A soft dawn sky gives the forest a real horizon instead of a flat background color.
 const skyMaterial=new THREE.ShaderMaterial({
  side:THREE.BackSide,depthWrite:false,
@@ -101,7 +101,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWid
 // Subtle bloom makes the magical particles, crystals and final spark glow softly.
 const composer=new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene,camera));
-const bloomPass=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.62,.52,.82);
+const bloomPass=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.72,.54,.8);
 composer.addPass(bloomPass);
 
 // Real forest light from a Poly Haven CC0 HDRI. It lights the PBR models and
@@ -648,6 +648,24 @@ for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(1.35+i*.4
 spark.position.set(-31,4.5,-42);scene.add(spark);const sparkLight=new THREE.PointLight(0xffd16d,18,28);sparkLight.position.copy(spark.position);scene.add(sparkLight);let foundSpark=false;
 const particlePositions=new Float32Array(480*3);for(let i=0;i<480;i++){particlePositions[i*3]=seeded(i+500)*190-95;particlePositions[i*3+1]=.6+seeded(i+700)*13;particlePositions[i*3+2]=seeded(i+800)*180-90}
 const particleGeometry=new THREE.BufferGeometry();particleGeometry.setAttribute('position',new THREE.BufferAttribute(particlePositions,3));const particleField=new THREE.Points(particleGeometry,new THREE.PointsMaterial({color:0xe5d99a,size:.16,transparent:true,opacity:.76,sizeAttenuation:true,depthWrite:false}));scene.add(particleField);
+// A second, close-up layer of warm fireflies gives the forest real depth.
+const fireflyCount=58,fireflyGeometry=new THREE.SphereGeometry(.075,8,8);
+const fireflyMaterial=new THREE.MeshBasicMaterial({color:0xffe6a6,transparent:true,opacity:.82});
+const fireflies=new THREE.InstancedMesh(fireflyGeometry,fireflyMaterial,fireflyCount);
+fireflies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+const fireflyData=[];
+const fireflyDummy=new THREE.Object3D();
+for(let i=0;i<fireflyCount;i++){
+ const item={x:seeded(i+2400)*150-75,z:seeded(i+2500)*150-75,y:1.2+seeded(i+2600)*8,phase:seeded(i+2700)*Math.PI*2,scale:.45+seeded(i+2800)*1.1};
+ fireflyData.push(item);fireflyDummy.position.set(item.x,item.y,item.z);fireflyDummy.scale.setScalar(item.scale);fireflyDummy.updateMatrix();fireflies.setMatrixAt(i,fireflyDummy.matrix);
+}
+scene.add(fireflies);
+// Soft golden sunbeams between the trees, kept subtle so they never obscure the view.
+const sunbeams=[];
+for(let i=0;i<5;i++){
+ const beam=new THREE.Mesh(new THREE.ConeGeometry(2.4+i*.28,25+i*2,20,1,true),new THREE.MeshBasicMaterial({color:0xffe2a8,transparent:true,opacity:.045,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));
+ beam.position.set(-34+i*18,15,-38-i*3);beam.rotation.z=(i-2)*.075;beam.rotation.x=.12;scene.add(beam);sunbeams.push(beam);
+}
 const keys={};addEventListener('keydown',e=>{const key=e.key.toLowerCase();if(key==='e'&&!e.repeat){interact();return}keys[key]=true;if(e.code==='Space')e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let yaw=0,pitch=.18,cameraDistance=10,dragging=false,lastX=0,lastY=0;
 renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();cameraDistance=THREE.MathUtils.clamp(cameraDistance+Math.sign(e.deltaY)*.9,7,18)},{passive:false});
@@ -844,6 +862,15 @@ function animate(){
  }
  streamPositions.needsUpdate=true;streamGeometry.computeVertexNormals();
  if(!foundSpark&&player.position.distanceTo(spark.position)<5){foundSpark=true;spark.visible=false;sparkLight.intensity=0;questFlags.nitzri=true;questFlags.bridge=true;questFlags.ruins=true;questFlags.dragon=true;questFlags.spark=true;refreshQuest();showToast('מצאתם את הניצוץ האחרון! האור חוזר ליער ✨');if(ambienceEnabled&&audioContext){[659.25,783.99,987.77].forEach((frequency,index)=>{const tone=audioContext.createOscillator(),gain=audioContext.createGain();tone.type='sine';tone.frequency.value=frequency;gain.gain.setValueAtTime(.0001,audioContext.currentTime+index*.12);gain.gain.exponentialRampToValueAtTime(.045,audioContext.currentTime+index*.12+.04);gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+index*.12+.55);tone.connect(gain);gain.connect(audioContext.destination);tone.start(audioContext.currentTime+index*.12);tone.stop(audioContext.currentTime+index*.12+.6)})}document.querySelector('#objective .title').textContent='הניצוץ נמצא!';document.querySelector('#objective p').textContent='היער מתעורר מחדש. ניצרי והדרקון מודים לכם על המסע.';scene.fog.color.set(0x9bbda5);scene.background.set(0x9bbda5);forestGlow.color.set(0xffd889);skyMaterial.uniforms.horizonColor.value.set(0xf0d8a4);skyMaterial.uniforms.zenithColor.value.set(0x607c6b);showDialogue('ניצרי','עשיתם את זה! האור חזר ליער. זכרו — לפעמים ניצוץ קטן מספיק כדי להאיר עולם שלם.')}
+ // Fireflies drift independently at different heights; their brightness gently breathes.
+ for(let i=0;i<fireflyCount;i++){
+  const p=fireflyData[i],phase=t*.7+p.phase;
+  fireflyDummy.position.set(p.x+Math.sin(phase)*.85,p.y+Math.sin(phase*1.35)*.62,p.z+Math.cos(phase*.8)*.7);
+  const pulse=p.scale*(.72+.28*Math.sin(t*2.1+p.phase));
+  fireflyDummy.scale.setScalar(pulse);fireflyDummy.rotation.set(phase*.3,phase,.0);fireflyDummy.updateMatrix();fireflies.setMatrixAt(i,fireflyDummy.matrix);
+ }
+ fireflies.instanceMatrix.needsUpdate=true;
+ sunbeams.forEach((beam,i)=>{beam.material.opacity=.028+(.018*Math.sin(t*.42+i*1.4));beam.rotation.z=(i-2)*.075+Math.sin(t*.18+i)*.012});
  drawMap();composer.render();
 }
 animate();
