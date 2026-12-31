@@ -319,7 +319,14 @@ const assetURLs={
 };
 const assets={},assetClips={},animationMixers=[];
 const loadAsset=(key,url)=>new Promise((resolve,reject)=>{loader.load(url,g=>{assets[key]=g.scene;assetClips[key]=g.animations||[];resolve(g.scene)},undefined,e=>reject(e))});
-const loadResults=await Promise.allSettled(Object.entries(assetURLs).map(([k,u])=>loadAsset(k,u)));
+// Never let a slow third-party model host freeze the entire game.
+const allAssetLoads=Promise.allSettled(Object.entries(assetURLs).map(([k,u])=>loadAsset(k,u)));
+const loadOutcome=await Promise.race([
+ allAssetLoads,
+ new Promise(resolve=>setTimeout(()=>resolve(null),9000))
+]);
+const loadResults=loadOutcome||Object.entries(assetURLs).filter(([k])=>assets[k]).map(([k])=>({status:'fulfilled',value:assets[k]}));
+const assetLoadTimedOut=loadOutcome===null;
 function playEmbeddedAnimations(key,model,preferred=/idle|stand/i){
  const clips=assetClips[key]||[];
  if(!clips.length)return null;
@@ -346,9 +353,12 @@ const modelTotal=Object.keys(assetURLs).length;
 document.getElementById('loadingTag').textContent=loadedCount===modelTotal?'המודלים נטענו — העולם מוכן':('נטענו '+loadedCount+' מתוך '+modelTotal+' מודלים');
 document.getElementById('begin').disabled=false;document.getElementById('begin').textContent='כניסה לעולם הקסום ✨';
 if(loadedCount<modelTotal){
- document.getElementById('assetNote').textContent='חלק מהמודלים לא נטענו. בדקו את החיבור לאינטרנט ורעננו את העמוד.';
+ document.getElementById('assetNote').textContent=assetLoadTimedOut
+  ?'חלק מהמודלים מתעכבים. המשחק ייפתח בכל זאת, וימשיך עם מה שנטען.'
+  :'חלק מהמודלים לא נטענו. המשחק ייפתח עם שאר העולם.';
  console.warn('Magic World models not loaded:',failedKeys);
 }
+if(assetLoadTimedOut)console.warn('Magic World: external model loading timed out; continuing without waiting for every model.');
 const windTrees=[];
 function prepareModel(source){
  const model=source.clone(true);
