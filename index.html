@@ -180,6 +180,17 @@ surfaceLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/forr
  texture=>{terrainMaterial.roughnessMap=configureRepeatTexture(texture,42);terrainMaterial.needsUpdate=true;},
  undefined,error=>console.warn('Forest floor roughness map unavailable.',error));
 
+// A separate worn-earth PBR surface gives the route a clear, natural material.
+surfaceLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/dirt_floor/dirt_floor_diff_4k.jpg',
+ texture=>{trailMaterial.map=configureRepeatTexture(texture,5,THREE.SRGBColorSpace);trailMaterial.needsUpdate=true;},
+ undefined,error=>console.warn('Trail diffuse texture unavailable.',error));
+surfaceLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/dirt_floor/dirt_floor_nor_gl_4k.png',
+ texture=>{trailMaterial.normalMap=configureRepeatTexture(texture,5);trailMaterial.normalScale.set(.55,.55);trailMaterial.needsUpdate=true;},
+ undefined,error=>console.warn('Trail normal texture unavailable.',error));
+surfaceLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/dirt_floor/dirt_floor_rough_4k.png',
+ texture=>{trailMaterial.roughnessMap=configureRepeatTexture(texture,5);trailMaterial.needsUpdate=true;},
+ undefined,error=>console.warn('Trail roughness texture unavailable.',error));
+
 // Thousands of fine grass blades break up the open ground without heavy scene geometry.
 const grassGeometry=new THREE.BufferGeometry();
 grassGeometry.setAttribute('position',new THREE.Float32BufferAttribute([
@@ -221,13 +232,13 @@ for(let i=0;i<pathPoints.length;i++){
  left.y=groundHeight(left.x,left.z)+.075;right.y=groundHeight(right.x,right.z)+.075;
  trailVertices.push(left.x,left.y,left.z,right.x,right.y,right.z);
  trailUvs.push(0,i*.115,1,i*.115);
- if(i<pathPoints.length-1){const a=i*2;trailIndices.push(a,a+1,a+2,a+1,a+3,a+2)}
+ if(i<pathPoints.length-1){const a=i*2;trailIndices.push(a,a+2,a+1,a+1,a+2,a+3)}
 }
 const trailGeometry=new THREE.BufferGeometry();
 trailGeometry.setAttribute('position',new THREE.Float32BufferAttribute(trailVertices,3));
 trailGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(trailUvs,2));
 trailGeometry.setIndex(trailIndices);trailGeometry.computeVertexNormals();
-const trailMaterial=material(0x9a8662,1);
+const trailMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide});
 const trail=new THREE.Mesh(trailGeometry,trailMaterial);trail.receiveShadow=true;scene.add(trail);
 const waterMat=new THREE.MeshPhysicalMaterial({color:0x2c7379,roughness:.15,metalness:.16,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.08});
 const lake=new THREE.Mesh(new THREE.CircleGeometry(18,100),waterMat);lake.rotation.x=-Math.PI/2;lake.position.set(28,groundHeight(28,-15)+.16,-15);scene.add(lake);
