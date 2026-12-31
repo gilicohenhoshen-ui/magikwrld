@@ -52,9 +52,17 @@ header{position:fixed;z-index:5;top:22px;left:26px;right:26px;display:flex;justi
  <button id="begin" disabled>טוען מודלים תלת־ממדיים…</button>
  <div id="assetNote">העולם נבנה עם מודלים תלת־ממדיים חיצוניים. מומלץ לשחק עם חיבור לאינטרנט.</div>
 </div></div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const mount=document.getElementById('game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8aa99a);scene.fog=new THREE.FogExp2(0x8aa99a,0.0068);
