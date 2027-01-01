@@ -96,12 +96,12 @@ const skyMaterial=new THREE.ShaderMaterial({
 const sky=new THREE.Mesh(new THREE.SphereGeometry(500,32,20),skyMaterial);sky.renderOrder=-10;scene.add(sky);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,650);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.domElement.className='webgl';renderer.domElement.setAttribute('aria-label','עולם משחק תלת־ממדי');mount.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.94;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.domElement.className='webgl';renderer.domElement.setAttribute('aria-label','עולם משחק תלת־ממדי');mount.appendChild(renderer.domElement);
 
 // Subtle bloom makes the magical particles, crystals and final spark glow softly.
 const composer=new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene,camera));
-const bloomPass=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.72,.54,.8);
+const bloomPass=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.48,.42,.82);
 composer.addPass(bloomPass);
 
 // Real forest light from a Poly Haven CC0 HDRI. It lights the PBR models and
@@ -120,8 +120,8 @@ new RGBELoader().load(
  undefined,
  error=>{console.warn('Forest HDRI unavailable; using the realtime light rig.',error);environmentGenerator.dispose()}
 );
-scene.add(new THREE.HemisphereLight(0xc9e7dc,0x293c2c,1.75));
-const sun=new THREE.DirectionalLight(0xffe8c0,2.45);sun.position.set(-55,85,-42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-115;sun.shadow.camera.right=115;sun.shadow.camera.top=115;sun.shadow.camera.bottom=-115;sun.shadow.bias=-.00015;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xb8d4c2,0x18281d,1.18));
+const sun=new THREE.DirectionalLight(0xffdfad,1.85);sun.position.set(-55,85,-42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-115;sun.shadow.camera.right=115;sun.shadow.camera.top=115;sun.shadow.camera.bottom=-115;sun.shadow.bias=-.00015;scene.add(sun);
 const forestGlow=new THREE.PointLight(0x76dcb4,42,105);forestGlow.position.set(5,12,-14);scene.add(forestGlow);
 const amberRim=new THREE.DirectionalLight(0xffc78b,.85);amberRim.position.set(35,28,-75);scene.add(amberRim);
 const lakeGlow=new THREE.PointLight(0x5cbec2,26,72);lakeGlow.position.set(28,5,-15);scene.add(lakeGlow);
@@ -155,7 +155,7 @@ const terrainGeo=new THREE.PlaneGeometry(240,240,150,150);const pos=terrainGeo.a
 for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=-pos.getY(i);pos.setZ(i,groundHeight(x,z))}
 terrainGeo.rotateX(-Math.PI/2);terrainGeo.computeVertexNormals();
 const floorTexture=makeForestFloorTexture();
-const terrainMaterial=new THREE.MeshStandardMaterial({map:floorTexture,roughness:.98});
+const terrainMaterial=new THREE.MeshStandardMaterial({map:floorTexture,color:0xc0d0a8,roughness:1});
 const terrain=new THREE.Mesh(terrainGeo,terrainMaterial);
 terrain.receiveShadow=true;scene.add(terrain);
 
@@ -194,17 +194,17 @@ surfaceLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/dirt
 // Thousands of fine grass blades break up the open ground without heavy scene geometry.
 const grassGeometry=new THREE.BufferGeometry();
 grassGeometry.setAttribute('position',new THREE.Float32BufferAttribute([
- -.055,0,0, .055,0,0, 0,.62,.035,
- 0,0,-.055, 0,0,.055, .035,.58,0,
- -.045,0,0, .045,0,0, -.015,.42,.015,
- 0,0,-.045, 0,0,.045, .015,.4,0
+ -.055,0,0, .055,0,0, 0,.19,.035,
+ 0,0,-.055, 0,0,.055, .035,.17,0,
+ -.045,0,0, .045,0,0, -.015,.13,.015,
+ 0,0,-.045, 0,0,.045, .015,.12,0
 ],3));
 grassGeometry.computeVertexNormals();
 const grassMaterial=new THREE.MeshStandardMaterial({color:0x8ba96c,side:THREE.DoubleSide,roughness:1});
-const grass=new THREE.InstancedMesh(grassGeometry,grassMaterial,9500);
+const grass=new THREE.InstancedMesh(grassGeometry,grassMaterial,5200);
 const grassDummy=new THREE.Object3D(),grassColor=new THREE.Color();
 let grassCount=0;
-for(let i=0;i<9500;i++){
+for(let i=0;i<5200;i++){
  const x=(seeded(i+2700)-.5)*174,z=(seeded(i+3100)-.5)*150;
  const trailX=Math.sin((38-z)*.067)*10+Math.sin((38-z)*.018)*5;
  if(Math.abs(x-trailX)<3.4)continue;
@@ -212,9 +212,9 @@ for(let i=0;i<9500;i++){
  if(x>37&&z<-28&&z>-52)continue;
  grassDummy.position.set(x,groundHeight(x,z)+.015,z);
  grassDummy.rotation.set(0,seeded(i+3600)*Math.PI,0);
- const size=.55+seeded(i+3900)*1.25;grassDummy.scale.set(size,size,size);
+ const size=.48+seeded(i+3900)*.72;grassDummy.scale.set(size,size,size);
  grassDummy.updateMatrix();grass.setMatrixAt(grassCount,grassDummy.matrix);
- grassColor.setHSL(.24+seeded(i+4100)*.08,.34,.27+seeded(i+4300)*.16);
+ grassColor.setHSL(.25+seeded(i+4100)*.07,.42,.19+seeded(i+4300)*.12);
  grass.setColorAt(grassCount,grassColor);grassCount++;
 }
 grass.count=grassCount;grass.instanceMatrix.needsUpdate=true;if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
@@ -440,6 +440,23 @@ function addWingFlapAnimation(root,amplitude=.34,speed=7.5,threshold=.28){
  });
  return refs;
 }
+function makeProceduralTree(x,z,height,variant=0){
+ const root=new THREE.Group(),bark=new THREE.MeshStandardMaterial({color:variant%2?0x493528:0x60412c,roughness:.94}),barkLight=new THREE.MeshStandardMaterial({color:0x806044,roughness:.92});
+ const leafMats=[0x244d35,0x315f3b,0x3c7045,0x527c49,0x6b8b50].map(color=>new THREE.MeshStandardMaterial({color,roughness:.9}));
+ const trunk=[new THREE.Vector3(0,0,0),new THREE.Vector3(.08*height,.24*height,0),new THREE.Vector3(-.035*height,.49*height,.035*height),new THREE.Vector3(.035*height,.73*height,-.025*height),new THREE.Vector3(0,height,0)];
+ function limb(a,b,r1,r2,mat){const d=new THREE.Vector3().subVectors(b,a),m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),8,1),mat);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;m.receiveShadow=true;root.add(m);}
+ for(let i=0;i<trunk.length-1;i++)limb(trunk[i],trunk[i+1],height*(.052-i*.009),height*(.046-i*.009),i%2?bark:barkLight);
+ for(let i=0;i<5;i++){const a=i*Math.PI*2/5;limb(new THREE.Vector3(0,.13*height,0),new THREE.Vector3(Math.cos(a)*height*.2,.025*height,Math.sin(a)*height*.2),height*.035,height*.008,bark);}
+ const levels=[.42,.57,.7,.81];
+ for(let j=0;j<levels.length;j++){const y=levels[j]*height,reach=height*(.22-j*.025);for(let side=0;side<5;side++){
+  const a=side*Math.PI*2/5+j*.72,start=new THREE.Vector3(0,y,0),end=new THREE.Vector3(Math.cos(a)*reach,y+height*(.13-j*.018),Math.sin(a)*reach);
+  limb(start,end,height*.024,height*.009,bark);
+  const cluster=new THREE.Mesh(new THREE.SphereGeometry(height*(.105-j*.008),12,9),leafMats[(side+j+variant)%leafMats.length]);cluster.position.copy(end).add(new THREE.Vector3(0,height*.045,0));cluster.scale.set(1.12,.88,1);cluster.castShadow=true;root.add(cluster);
+ }}
+ const crowns=[{y:.68,r:.28},{y:.8,r:.24},{y:.91,r:.18},{y:1.01,r:.12}];
+ for(let ring=0;ring<crowns.length;ring++){const q=crowns[ring];for(let k=0;k<7;k++){const a=k*Math.PI*2/7+ring*.39,leaf=new THREE.Mesh(new THREE.SphereGeometry(height*q.r,14,10),leafMats[(k+ring+variant)%leafMats.length]);leaf.position.set(Math.cos(a)*height*q.r*.9,height*q.y+Math.sin(k*2.1)*height*.025,Math.sin(a)*height*q.r*.9);leaf.scale.set(1.18,.82,1.08);leaf.castShadow=true;root.add(leaf);}}
+ root.position.set(x,groundHeight(x,z),z);root.rotation.y=seeded(x*9+z*5)*Math.PI*2;root.userData.sway=seeded(x*7+z*3)*6.28;scene.add(root);windTrees.push({root,phase:root.userData.sway,procedural:true});return root;
+}
 function addTree(source,x,z,scale,rotation=0){
  if(!source)return;
  const originalBounds=new THREE.Box3().setFromObject(source);
@@ -459,6 +476,13 @@ for(let i=0;i<28;i++){
  if(!source)continue;
  const scale=source===assets.redwood?6.2+seeded(i+350)*2.2:source===assets.oak?3.8+seeded(i+350)*1.7:5+seeded(i+350)*2.5;
  addTree(source,x,z,scale,seeded(i+600)*Math.PI*2);
+}
+if(!assets.pine&&!assets.oak&&!assets.redwood){
+ for(let i=0;i<64;i++){
+  const x=(seeded(i+2200)-.5)*190,z=seeded(i+2300)*170-86,pathX=Math.sin((38-z)*.067)*10+Math.sin((38-z)*.018)*5;
+  if(Math.abs(x-pathX)<7.2||(x-28)**2+(z+15)**2<680||(x>39&&z<-27&&z>-54)||Math.hypot(x,z-34)<13)continue;
+  makeProceduralTree(x,z,8+seeded(i+2400)*8,i%5);
+ }
 }
 for(let i=0;i<10;i++){
  const x=(seeded(i+900)-.5)*110,z=(seeded(i+1200)-.5)*92;
