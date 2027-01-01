@@ -571,6 +571,20 @@ if(assets.castle){const castle=fitModelHeight(assets.castle,32);castleGroup.add(
 }
 castleGroup.position.set(56,groundHeight(56,-64)+.2,-64);castleGroup.rotation.y=-.18;scene.add(castleGroup);
 const castleGlow=new THREE.PointLight(0xffc77b,10,42);castleGlow.position.set(56,9,-57);scene.add(castleGlow);
+const floatingIslands=[];
+function addFloatingIsland(x,y,z,size,seed){
+ const island=new THREE.Group(),rockMat=new THREE.MeshStandardMaterial({color:0x4c5552,roughness:1}),rockLight=new THREE.MeshStandardMaterial({color:0x69776b,roughness:.96}),soilMat=new THREE.MeshStandardMaterial({color:0x334c35,roughness:1}),grassTop=new THREE.MeshStandardMaterial({color:0x58764a,roughness:1});
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(size,24,16),soilMat);crown.scale.set(1,.24,.82);island.add(crown);
+ const underside=new THREE.Mesh(new THREE.DodecahedronGeometry(size*.82,2),rockMat);underside.scale.set(1,.9,.78);underside.position.y=-size*.48;underside.rotation.y=seed*.8;underside.castShadow=true;island.add(underside);
+ const cap=new THREE.Mesh(new THREE.CircleGeometry(size*.9,48),grassTop);cap.rotation.x=-Math.PI/2;cap.position.y=.16;island.add(cap);
+ for(let i=0;i<9;i++){const a=i*2.399+seed,r=size*(.48+(i%3)*.13),chunk=new THREE.Mesh(new THREE.DodecahedronGeometry(size*(.13+(i%4)*.025),1),i%2?rockLight:rockMat);chunk.position.set(Math.cos(a)*r,-size*(.35+(i%3)*.18),Math.sin(a)*r*.78);chunk.rotation.set(a*.4,a,a*.2);chunk.castShadow=true;island.add(chunk);}
+ for(let i=0;i<7;i++){const a=i*2.399+seed,root=new THREE.Mesh(new THREE.CylinderGeometry(.025,.01,size*(.35+(i%3)*.12),6),new THREE.MeshStandardMaterial({color:0x554431,roughness:1}));root.position.set(Math.cos(a)*size*.5,-size*.62,Math.sin(a)*size*.42);root.rotation.z=Math.cos(a)*.16;root.rotation.x=Math.sin(a)*.16;island.add(root);}
+ const crystalMat=new THREE.MeshStandardMaterial({color:0x8be8e0,emissive:0x39bdb4,emissiveIntensity:1.4,metalness:.2,roughness:.22});
+ for(let i=0;i<5;i++){const a=i*2.4+seed,h=size*(.28+(i%3)*.12),crystal=new THREE.Mesh(new THREE.OctahedronGeometry(size*.105,1),crystalMat);crystal.scale.y=1.8;crystal.position.set(Math.cos(a)*size*.38,.18+h*.45,Math.sin(a)*size*.3);crystal.rotation.y=a;island.add(crystal);}
+ const tower=new THREE.Group(),body=new THREE.Mesh(new THREE.CylinderGeometry(size*.12,size*.16,size*.62,12),new THREE.MeshStandardMaterial({color:0xaaa58c,roughness:.9}));body.position.y=.45;tower.add(body);const capRoof=new THREE.Mesh(new THREE.ConeGeometry(size*.2,size*.34,12),new THREE.MeshStandardMaterial({color:0x3d5263,roughness:.72}));capRoof.position.y=.94;tower.add(capRoof);tower.position.set(-size*.25,.18,-size*.18);island.add(tower);
+ island.position.set(x,y,z);scene.add(island);floatingIslands.push({group:island,phase:seed,baseY:y});const glow=new THREE.PointLight(0x66d9cf,5,size*3);glow.position.set(x,y+1,z);scene.add(glow);
+}
+addFloatingIsland(-68,27,-65,12,1.2);addFloatingIsland(4,34,-108,10,2.7);addFloatingIsland(78,25,34,11,4.1);
 const dragonRoot=new THREE.Group(),dragonWingRefs=[];
 let dragonAnimation=null;
 if(assets.dragon){
@@ -877,7 +891,9 @@ function drawMap(){
  const np=mapPoint(nitzri.group.position.x,nitzri.group.position.z);ctx.fillStyle='#a9eab5';ctx.font='bold 17px sans-serif';ctx.fillText('✧',np.x-6,np.y+6);
  const wp=mapPoint(43,-40);ctx.fillStyle='#80d7dd';ctx.font='bold 16px sans-serif';ctx.fillText('≈',wp.x-6,wp.y+6);
  const sp=mapPoint(-31,-42);ctx.fillStyle='#a8e6da';ctx.font='bold 17px sans-serif';ctx.fillText('✦',sp.x-7,sp.y+6);
- const pp=mapPoint(player.position.x,player.position.z);ctx.fillStyle='#fff4ba';ctx.shadowColor='#fff0a2';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(pp.x,pp.y,7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+ const realms=[{x:56,z:-64,color:'#e9c982',label:'הטירות'},{x:-12,z:18,color:'#8bcf91',label:'היער'},{x:-68,z:-65,color:'#8bdde1',label:'האיים'},{x:78,z:34,color:'#d8a8e8',label:'האגדות'}];
+  realms.forEach(r=>{const p=mapPoint(r.x,r.z);ctx.beginPath();ctx.fillStyle=r.color+'33';ctx.strokeStyle=r.color;ctx.lineWidth=1.5;ctx.arc(p.x,p.y,12,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#f2e8c8';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText(r.label,p.x,p.y+23)});ctx.textAlign='start';
+  const pp=mapPoint(player.position.x,player.position.z);ctx.fillStyle='#fff4ba';ctx.shadowColor='#fff0a2';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(pp.x,pp.y,7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
  const dp=mapPoint(dragonRoot.position.x,dragonRoot.position.z);ctx.fillStyle='#d8a67c';ctx.beginPath();ctx.arc(dp.x,dp.y,4.5,0,Math.PI*2);ctx.fill();
 }
 function animate(){
@@ -901,6 +917,7 @@ function animate(){
  interactHint.textContent=nearNitzri?'E — לדבר עם ניצרי':nearHouse?'E — לבדוק את בית הפיות':nearDragon?'E — לדבר עם הדרקון':nearBridge?'E — לבדוק את גשר האבן':nearRuins?'E — לחקור את המקדש':nearSpark?'E — להתקרב אל הניצוץ':'E — לדבר או לחקור';
  interactHint.style.opacity=(nearNitzri||nearHouse||nearSpark||nearDragon||nearBridge||nearRuins)?1:0;
  windTrees.forEach(o=>{o.root.rotation.z=Math.sin(t*.65+o.phase)*.014;o.root.rotation.x=Math.cos(t*.55+o.phase)*.011});
+  floatingIslands.forEach(o=>{o.group.position.y=o.baseY+Math.sin(t*.42+o.phase)*.7;o.group.rotation.y=Math.sin(t*.2+o.phase)*.035});
  windPlants.forEach(o=>{o.root.rotation.z=Math.sin(t*1.1+o.phase)*.018;o.root.rotation.x=Math.cos(t*.9+o.phase)*.012});
  dragonWingRefs.forEach(ref=>{if(ref.shader&&ref.shader.uniforms.uWingTime)ref.shader.uniforms.uWingTime.value=t});
  (nitzri.wingRefs||[]).forEach(ref=>{if(ref.shader&&ref.shader.uniforms.uWingTime)ref.shader.uniforms.uWingTime.value=t});
