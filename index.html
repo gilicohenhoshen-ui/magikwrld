@@ -605,6 +605,7 @@ if(assets.caveEntrance){
 }
 for(let i=0;i<7;i++){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.48+(i%3)*.18,1),new THREE.MeshStandardMaterial({color:0x8be5d2,emissive:0x31a98d,emissiveIntensity:1.5,roughness:.15}));crystal.position.set(-35+i*1.15,.8+(i%3)*.55,-46.9);cave.add(crystal)}scene.add(cave);
 let waterfallRoot=null;
+let mistCount=0,mistPositions=null,mistBases=null,mistGeometry=null,mist=null;
 if(assets.waterfallModel){
  waterfallRoot=new THREE.Group();
  const model=fitModelHeight(assets.waterfallModel,7.2);
@@ -617,13 +618,13 @@ if(assets.waterfallModel){
  waterSheet.position.set(38.7,4.4,-34.8);waterSheet.rotation.y=-.25;waterfallRootFallback.add(waterSheet);scene.add(waterfallRootFallback);
 }
 if(!assets.waterfallModel){
- const mistCount=180,mistPositions=new Float32Array(mistCount*3),mistBases=new Float32Array(mistCount*3);
+ mistCount=180;mistPositions=new Float32Array(mistCount*3);mistBases=new Float32Array(mistCount*3);
 for(let i=0;i<mistCount;i++){
  const x=43+(Math.random()-.5)*13,y=1+Math.random()*8,z=-39+(Math.random()-.5)*10;
  mistPositions[i*3]=mistBases[i*3]=x;mistPositions[i*3+1]=mistBases[i*3+1]=y;mistPositions[i*3+2]=mistBases[i*3+2]=z;
 }
-const mistGeometry=new THREE.BufferGeometry();mistGeometry.setAttribute('position',new THREE.BufferAttribute(mistPositions,3));
-const mist=new THREE.Points(mistGeometry,new THREE.PointsMaterial({color:0xc4eee5,size:.22,transparent:true,opacity:.35,depthWrite:false,sizeAttenuation:true}));
+mistGeometry=new THREE.BufferGeometry();mistGeometry.setAttribute('position',new THREE.BufferAttribute(mistPositions,3));
+mist=new THREE.Points(mistGeometry,new THREE.PointsMaterial({color:0xc4eee5,size:.22,transparent:true,opacity:.35,depthWrite:false,sizeAttenuation:true}));
 scene.add(mist);
 const waterfallPool=new THREE.Mesh(new THREE.CircleGeometry(6,60),new THREE.MeshPhysicalMaterial({color:0x4baab0,transparent:true,opacity:.76,roughness:.18}));
  waterfallPool.rotation.x=-Math.PI/2;waterfallPool.position.set(43,groundHeight(43,-40)+.08,-36);scene.add(waterfallPool);
@@ -858,13 +859,15 @@ function animate(){
  forestGlow.intensity=31+Math.sin(t*1.7)*7;lakeGlow.intensity=22+Math.sin(t*1.2)*5;
  streamMaterial.opacity=.79+Math.sin(t*1.9)*.045;
  streamTexture.offset.y-=dt*.12;
- for(let i=0;i<mistCount;i++){
-  const phase=t*.45+i*.31;
-  mistPositions[i*3]=mistBases[i*3]+Math.sin(phase)*.8;
-  mistPositions[i*3+1]=mistBases[i*3+1]+Math.sin(phase*1.4)*.34;
-  mistPositions[i*3+2]=mistBases[i*3+2]+Math.cos(phase*.8)*.55;
+ if(mistGeometry&&mist){
+  for(let i=0;i<mistCount;i++){
+   const phase=t*.45+i*.31;
+   mistPositions[i*3]=mistBases[i*3]+Math.sin(phase)*.8;
+   mistPositions[i*3+1]=mistBases[i*3+1]+Math.sin(phase*1.4)*.34;
+   mistPositions[i*3+2]=mistBases[i*3+2]+Math.cos(phase*.8)*.55;
+  }
+  mistGeometry.attributes.position.needsUpdate=true;mist.material.opacity=.27+Math.sin(t*1.5)*.07;
  }
- mistGeometry.attributes.position.needsUpdate=true;mist.material.opacity=.27+Math.sin(t*1.5)*.07;
  const streamPositions=streamGeometry.attributes.position;
  for(let i=0;i<streamPositions.count;i++){
   const x=streamVertices[i*3],z=streamVertices[i*3+2];
