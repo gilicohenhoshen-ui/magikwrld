@@ -592,6 +592,25 @@ if(assets.dragon){
  dragonRoot.add(d);
  dragonAnimation=playEmbeddedAnimations('dragon',d,/fly|flight/i);
  if(!hasEmbeddedAnimation(dragonAnimation,/fly|flight|wing|flap/i))dragonWingRefs.push(...addWingFlapAnimation(d,.42,7.2,.24));
+}else{
+ // Hand-built storybook dragon: articulated silhouette, layered scales, horns and animated wings.
+ const hide=new THREE.MeshStandardMaterial({color:0x254b48,roughness:.62,metalness:.12}),belly=new THREE.MeshStandardMaterial({color:0xb6a078,roughness:.8}),ridge=new THREE.MeshStandardMaterial({color:0x507b68,roughness:.55}),wingMat=new THREE.MeshPhysicalMaterial({color:0x477b70,roughness:.42,metalness:.08,side:THREE.DoubleSide,transparent:true,opacity:.94}),eye=new THREE.MeshStandardMaterial({color:0xffc85d,emissive:0xff8c27,emissiveIntensity:1.4});
+ const sphere=(x,y,z,sx,sy,sz,mat)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;dragonRoot.add(m);return m};
+ sphere(0,0,0,2.5,1.05,1.15,hide);sphere(0,-.5,.72,1.55,.48,.56,belly);
+ const neck=sphere(0,.52,-1.65,.68,.68,1.65,hide);neck.rotation.x=-.45;
+ sphere(0,1.02,-3.0,.88,.72,1.05,hide);sphere(0,.68,-3.72,.68,.36,.72,belly);
+ for(const s of [-1,1]){sphere(s*.68,1.13,-3.45,.12,.12,.12,eye);const horn=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,9),ridge);horn.position.set(s*.48,1.72,-3.15);horn.rotation.z=s*-.48;dragonRoot.add(horn);const ear=new THREE.Mesh(new THREE.ConeGeometry(.18,.65,8),hide);ear.position.set(s*.86,1.45,-2.8);ear.rotation.z=s*-.8;dragonRoot.add(ear);}
+ for(let i=0;i<8;i++){const plate=new THREE.Mesh(new THREE.ConeGeometry(.25,.62,7),ridge);plate.position.set(0,.92-i*.12,-2.2+i*.57);plate.rotation.x=Math.PI/2;dragonRoot.add(plate);}
+ const tail=new THREE.Group();tail.position.set(0,-.05,1.8);dragonRoot.add(tail);let prev=new THREE.Vector3(0,0,0);
+ for(let i=1;i<=9;i++){const u=i/9,next=new THREE.Vector3(Math.sin(u*2.2)*.35,-u*.22,u*2.6),d=next.clone().sub(prev),seg=new THREE.Mesh(new THREE.CylinderGeometry(.04+(.34*(1-u)),.04+(.34*(1-u)),d.length(),9),hide);seg.position.copy(prev).add(next).multiplyScalar(.5);seg.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());dragonRoot.add(seg);prev=next;}
+ const tailTip=new THREE.Mesh(new THREE.ConeGeometry(.38,.9,5),ridge);tailTip.position.set(0,-.55,4.25);tailTip.rotation.x=Math.PI/2;dragonRoot.add(tailTip);
+ for(const s of [-1,1]){
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.75,5,10),hide);leg.position.set(s*1.55,-.92,.55);leg.rotation.z=s*.25;dragonRoot.add(leg);
+  for(let k=0;k<3;k++){const claw=new THREE.Mesh(new THREE.ConeGeometry(.11,.36,7),belly);claw.position.set(s*(1.48+k*.16),-1.36,.85+k*.12);claw.rotation.x=Math.PI;dragonRoot.add(claw);}
+ }
+ const dragonWings=[];
+ for(const s of [-1,1]){const pivot=new THREE.Group();pivot.position.set(s*1.25,.62,-.15);const shape=new THREE.Shape();shape.moveTo(0,0);shape.quadraticCurveTo(s*1.7,2.4,s*4.7,2.1);shape.lineTo(s*3.55,.42);shape.lineTo(s*2.2,-.32);shape.lineTo(s*.55,-.8);shape.closePath();const membrane=new THREE.Mesh(new THREE.ShapeGeometry(shape,18),wingMat);pivot.add(membrane);for(let k=1;k<=3;k++){const end=new THREE.Vector3(s*(.7+k*1.02),.2+k*.45,0),bone=new THREE.Mesh(new THREE.CylinderGeometry(.045,.085,end.length(),7),ridge);bone.position.copy(end).multiplyScalar(.5);bone.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),end.clone().normalize());pivot.add(bone);}dragonRoot.add(pivot);dragonWings.push({pivot,side:s});}
+ dragonRoot.userData.proceduralWings=dragonWings;
 }
 dragonRoot.position.set(-14,14,-20);scene.add(dragonRoot);
 const player=new THREE.Group();scene.add(player);player.position.set(0,groundHeight(0,34),34);const avatar=new THREE.Group();player.add(avatar);
@@ -920,6 +939,8 @@ function animate(){
   floatingIslands.forEach(o=>{o.group.position.y=o.baseY+Math.sin(t*.42+o.phase)*.7;o.group.rotation.y=Math.sin(t*.2+o.phase)*.035});
  windPlants.forEach(o=>{o.root.rotation.z=Math.sin(t*1.1+o.phase)*.018;o.root.rotation.x=Math.cos(t*.9+o.phase)*.012});
  dragonWingRefs.forEach(ref=>{if(ref.shader&&ref.shader.uniforms.uWingTime)ref.shader.uniforms.uWingTime.value=t});
+ dragonRoot.userData.proceduralWings?.forEach(w=>{w.pivot.rotation.z=w.side*(.12+Math.sin(t*4.2)*.38);w.pivot.rotation.x=Math.cos(t*4.2)*.12});
+ dragonRoot.position.y=14+Math.sin(t*1.1)*1.25;dragonRoot.rotation.y=Math.sin(t*.32)*.22;
  (nitzri.wingRefs||[]).forEach(ref=>{if(ref.shader&&ref.shader.uniforms.uWingTime)ref.shader.uniforms.uWingTime.value=t});
  animationMixers.forEach(mixer=>mixer.update(dt));
  for(let i=0;i<ripples.length;i++){ripples[i].scale.setScalar(1+((t*.08+i*.2)%1)*.6);ripples[i].material.opacity=.17-((t*.08+i*.2)%1)*.14}
